@@ -417,7 +417,7 @@
       </div>
 
       <div class="stage-caption">
-        <div class="you-heard" id="youHeard">আপনি: কথা বলুন বা নিচে SMS লিখুন</div>
+        <div class="you-heard" id="youHeard">আপনি: অপর প্রান্ত থেকে কথা বলুন বা নিচে SMS লিখুন</div>
         <div class="rim-spoken" id="rimSpoken">রিম প্রস্তুত... আপনার কথা শুনে নিজের মতো করে সাড়া দেবে।</div>
         <div class="err-msg" id="errMsg"></div>
       </div>
@@ -479,6 +479,9 @@
     let recognition = null;
     let micActive = false;
     let loudspeakerEnabled = true;
+    let isRimSpeaking = false;
+    let ignoreMicUntil = 0;
+    let lastRimReplyText = "";
     let chatHistory = [];
     let lastSubmittedText = "";
     let lastSubmittedAt = 0;
@@ -495,6 +498,53 @@
       const pick = list[Math.floor(Math.random() * list.length)];
       usedReplies.add(pick);
       return pick;
+    }
+
+    function normalizeText(str) {
+      return (str || "")
+        .replace(/^রিম\s*[:：]?\s*/i, "")
+        .replace(/[^\p{L}\p{N}\s]/gu, "")
+        .replace(/\s+/g, " ")
+        .trim()
+        .toLowerCase();
+    }
+
+    function isEchoOfRim(spokenText) {
+      if (isRimSpeaking || Date.now() < ignoreMicUntil) return true;
+      const a = normalizeText(spokenText);
+      const b = normalizeText(lastRimReplyText);
+      if (!a || !b) return false;
+      if (a === b || b.includes(a) || a.includes(b)) return true;
+
+      const aWords = new Set(a.split(" ").filter(Boolean));
+      const bWords = new Set(b.split(" ").filter(Boolean));
+      if (!aWords.size || !bWords.size) return false;
+
+      let overlap = 0;
+      aWords.forEach(w => {
+        if (bWords.has(w)) overlap++;
+      });
+      return overlap / aWords.size >= 0.75;
+    }
+
+    function pauseMicWhileSpeaking() {
+      isRimSpeaking = true;
+      ignoreMicUntil = Date.now() + 1200;
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+      }
+    }
+
+    function resumeMicAfterSpeaking() {
+      isRimSpeaking = false;
+      ignoreMicUntil = Date.now() + 900;
+      if (micActive) {
+        setTimeout(() => {
+          if (micActive && !isRimSpeaking) {
+            try { recognition.start(); } catch (_) {}
+          }
+        }, 550);
+      }
     }
 
     function applyUserLogin(name, phone, apiKey) {
@@ -550,22 +600,30 @@
     }
 
     function speakInstant(message, lang) {
-      rimSpoken.textContent = "রিম: " + message;
+      const cleanMsg = (message || "").trim();
+      if (!cleanMsg) return;
+
+      lastRimReplyText = cleanMsg;
+      rimSpoken.textContent = "রিম: " + cleanMsg;
 
       if (db && currentUser) {
         db.ref(`rim_users/${currentUser.id}/messages`).push({
           sender: "rim",
-          text: message,
+          text: cleanMsg,
           lang,
           timestamp: Date.now()
         }).catch(() => {});
       }
 
-      if (!loudspeakerEnabled || !("speechSynthesis" in window)) return;
+      if (!loudspeakerEnabled || !("speechSynthesis" in window)) {
+        resumeMicAfterSpeaking();
+        return;
+      }
 
       try {
+        pauseMicWhileSpeaking();
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(message);
+        const utter = new SpeechSynthesisUtterance(cleanMsg);
         utter.lang = lang;
         utter.volume = 1.0;
         utter.pitch = 1.06;
@@ -578,14 +636,53 @@
         if (voice) utter.voice = voice;
 
         utter.onstart = () => {
+          isRimSpeaking = true;
           figureWrap.classList.add("speaking");
         };
         utter.onend = () => {
           figureWrap.classList.remove("speaking");
+          resumeMicAfterSpeaking();
+        };
+        utter.onerror = () => {
+          figureWrap.classList.remove("speaking");
+          resumeMicAfterSpeaking();
         };
 
         window.speechSynthesis.speak(utter);
-      } catch (_) {}
+      } catch (_) {
+        figureWrap.classList.remove("speaking");
+        resumeMicAfterSpeaking();
+      }
+    }
+
+    function buildValidContents(userText) {
+      const sanitized = [];
+      for (const item of chatHistory) {
+        if (!item || (item.role !== "user" && item.role !== "model")) continue;
+        const txt = item.parts && item.parts[0] && typeof item.parts[0].text === "string"
+          ? item.parts[0].text.trim()
+          : "";
+        if (!txt) continue;
+        const prev = sanitized[sanitized.length - 1];
+        if (prev && prev.role === item.role) {
+          prev.parts[0].text += "\n" + txt;
+        } else {
+          sanitized.push({ role: item.role, parts: [{ text: txt }] });
+        }
+      }
+
+      const last = sanitized[sanitized.length - 1];
+      if (last && last.role === "user") {
+        last.parts[0].text = userText;
+      } else {
+        sanitized.push({ role: "user", parts: [{ text: userText }] });
+      }
+
+      while (sanitized.length > 0 && sanitized[0].role !== "user") {
+        sanitized.shift();
+      }
+
+      return sanitized.slice(-14);
     }
 
     async function askGeminiCompanion(userText) {
@@ -596,17 +693,11 @@
         `মানুষের অনুভূতি ও আবেগের মতো করে কথা বলো: দুঃখ, কষ্ট, স্যাড ইমোশন, কান্না, রাগ বা খারাপ কথা—সবকিছুতে বাস্তব বন্ধুর মতো সৎ প্রতিক্রিয়া, ভালো-মন্দের বিচার ও পাশে থাকার অনুভূতি দাও, এবং যেকোনো প্রশ্নের স্পষ্ট ও নির্ভুল উত্তর দাও। ` +
         `ব্যবহারকারীর ভাষা অনুযায়ী (বাংলা, হিন্দি বা ইংরেজি) স্বাভাবিকভাবে উত্তর দাও।`;
 
-      chatHistory.push({
-        role: "user",
-        parts: [{ text: userText }]
-      });
-      if (chatHistory.length > 16) {
-        chatHistory = chatHistory.slice(-16);
-      }
+      const contentsToSend = buildValidContents(userText);
 
       const payload = {
         systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: chatHistory
+        contents: contentsToSend
       };
 
       let lastErr = null;
@@ -630,14 +721,17 @@
             data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
             `${uName}, কথাটা আরেকবার গুছিয়ে বলো তো।`;
 
-          chatHistory.push({
-            role: "model",
-            parts: [{ text: replyText }]
-          });
+          chatHistory = contentsToSend.concat([
+            { role: "model", parts: [{ text: replyText }] }
+          ]).slice(-14);
 
           return replyText;
         } catch (err) {
           lastErr = err;
+          if (String(err.message).includes("400")) {
+            chatHistory = [{ role: "user", parts: [{ text: userText }] }];
+            break;
+          }
           if (attempt < 2) {
             await sleep(500 * (attempt + 1));
           }
@@ -701,8 +795,12 @@
       const clean = (rawText || "").trim();
       if (!clean) return;
 
+      if (source === "ভয়েস" && isEchoOfRim(clean)) {
+        return;
+      }
+
       const now = Date.now();
-      if (clean === lastSubmittedText && now - lastSubmittedAt < 700) return;
+      if (clean === lastSubmittedText && now - lastSubmittedAt < 900) return;
       lastSubmittedText = clean;
       lastSubmittedAt = now;
 
@@ -726,8 +824,13 @@
         const aiReply = await askGeminiCompanion(clean);
         speakInstant(aiReply, detectLang(aiReply));
       } catch (err) {
-        errMsg.textContent = `সার্ভার সাময়িক ব্যস্ত (${err.message})। রিয়েল-টাইম সাড়া সক্রিয় রাখা হয়েছে।`;
-        speakInstant(companionDirectReply(clean, uName, lang), lang);
+        errMsg.textContent = `সার্ভার সাড়া (${err.message})—রিয়েল-টাইম সাড়া সক্রিয় রাখা হয়েছে।`;
+        const fallbackReply = companionDirectReply(clean, uName, lang);
+        chatHistory = chatHistory.concat([
+          { role: "user", parts: [{ text: clean }] },
+          { role: "model", parts: [{ text: fallbackReply }] }
+        ]).slice(-14);
+        speakInstant(fallbackReply, lang);
       }
     }
 
@@ -749,10 +852,12 @@
       recognition.continuous = true;
 
       recognition.onresult = (event) => {
+        if (isRimSpeaking || Date.now() < ignoreMicUntil) return;
+
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const res = event.results[i];
           const transcript = res[0].transcript.trim();
-          if (!transcript) continue;
+          if (!transcript || isEchoOfRim(transcript)) continue;
 
           if (!res.isFinal) {
             youHeard.textContent = `${currentUser ? currentUser.name : "Joy"} (লাইভ): ${transcript}`;
@@ -770,7 +875,7 @@
       };
 
       recognition.onend = () => {
-        if (micActive) {
+        if (micActive && !isRimSpeaking && Date.now() >= ignoreMicUntil) {
           try { recognition.start(); } catch (_) {}
         }
       };
@@ -787,9 +892,13 @@
         if ("speechSynthesis" in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
+        isRimSpeaking = false;
         figureWrap.classList.remove("speaking");
         speakerBtn.textContent = "🔇 লাউডস্পিকার: অফ";
         speakerStatus.textContent = "লাউডস্পিকার: বন্ধ";
+        if (micActive) {
+          try { recognition.start(); } catch (_) {}
+        }
       }
     });
 
