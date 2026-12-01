@@ -361,7 +361,7 @@
   <div class="login-overlay" id="loginOverlay">
     <form class="login-card" id="loginForm">
       <h2>রিম • ভার্চুয়াল বন্ধু</h2>
-      <p>নাম ও ফোন নম্বর দিন। ফোন নম্বর মনে রাখার জন্য সেভ হবে, আর কথা বললে রিম আপনার নাম ধরে সাড়া দেবে।</p>
+      <p>নাম ও ফোন নম্বর দিন। আপনার সব কথা ও গল্পের স্মৃতি আনলিমিটেড মেমোরিতে সেভ থাকবে, আর রিম আপনার নাম ধরে সাড়া দেবে।</p>
       <div class="field">
         <label for="userNameInput">আপনার নাম</label>
         <input type="text" id="userNameInput" placeholder="যেমন: Joy" required />
@@ -379,7 +379,7 @@
       <div class="brand">রিম</div>
       <div class="pills">
         <div class="pill live" id="userPill">Joy (8343088730)</div>
-        <div class="pill live" id="aiModePill">Instant Voice: চালু</div>
+        <div class="pill live" id="aiModePill">Unlimited Memory & Voice: চালু</div>
         <div class="pill live" id="speakerStatus">লাউডস্পিকার: অন</div>
         <button class="switch-btn" id="switchUserBtn">সেটিংস / আইডি</button>
       </div>
@@ -413,16 +413,16 @@
       </div>
 
       <div class="stage-caption">
-        <div class="you-heard" id="youHeard">আপনি: অপর প্রান্ত থেকে কথা বলুন বা নিচে SMS লিখুন</div>
-        <div class="rim-spoken" id="rimSpoken">রিম প্রস্তুত... কথা বললেই সঙ্গে সঙ্গে সাড়া দেবে।</div>
+        <div class="you-heard" id="youHeard">আপনি: সরাসরি কথা বলুন বা নিচে SMS লিখুন</div>
+        <div class="rim-spoken" id="rimSpoken">রিম প্রস্তুত... গল্প, আবেগ, প্রশ্ন আর সব স্মৃতি নিয়ে সঙ্গে সঙ্গে সাড়া দেবে।</div>
         <div class="err-msg" id="errMsg"></div>
       </div>
     </div>
 
     <div class="controls-row">
-      <button class="action-btn btn-mic" id="micBtn">🎤 মাইক্রোফোন চালু</button>
+      <button class="action-btn btn-mic" id="micBtn">🎤 ডাইরেক্ট ভয়েস চালু</button>
       <button class="action-btn btn-speaker" id="speakerBtn">🔊 লাউডস্পিকার: অন</button>
-      <input type="text" class="sms-input" id="smsInput" placeholder="যেকোনো প্রশ্ন বা মনের কথা লিখুন..." />
+      <input type="text" class="sms-input" id="smsInput" placeholder="SMS লিখুন বা কিবোর্ড মাউথ দিয়ে বলুন..." />
       <button class="action-btn btn-send" id="sendBtn">পাঠান</button>
     </div>
   </div>
@@ -473,19 +473,65 @@
     let loudspeakerEnabled = true;
     let rimSpeakingLock = false;
     let rimLockUntil = 0;
+    let smsTypingLockUntil = 0;
     let resumeTimer = null;
     let rimSpokenHistory = [];
+    let unlimitedMemory = {
+      messages: [],
+      topics: [],
+      moods: [],
+      turnCount: 0
+    };
     let lastSubmittedText = "";
     let lastSubmittedAt = 0;
-    const usedReplies = new Set();
+    let replyCounter = 0;
 
-    function pickReply(pool) {
-      const fresh = pool.filter(x => !usedReplies.has(x));
-      const list = fresh.length ? fresh : pool;
-      if (!fresh.length) pool.forEach(x => usedReplies.delete(x));
-      const pick = list[Math.floor(Math.random() * list.length)];
-      usedReplies.add(pick);
-      return pick;
+    function loadUnlimitedMemory(userId) {
+      try {
+        const raw = localStorage.getItem(`rim_unlimited_mem_${userId}`);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          unlimitedMemory = {
+            messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+            topics: Array.isArray(parsed.topics) ? parsed.topics : [],
+            moods: Array.isArray(parsed.moods) ? parsed.moods : [],
+            turnCount: Number(parsed.turnCount) || 0
+          };
+          return;
+        }
+      } catch (_) {}
+      unlimitedMemory = { messages: [], topics: [], moods: [], turnCount: 0 };
+    }
+
+    function saveUnlimitedMemory() {
+      if (!currentUser) return;
+      try {
+        localStorage.setItem(`rim_unlimited_mem_${currentUser.id}`, JSON.stringify(unlimitedMemory));
+      } catch (_) {}
+    }
+
+    function recordMemoryEntry(sender, text, moodTag) {
+      unlimitedMemory.messages.push({
+        sender,
+        text,
+        mood: moodTag || "general",
+        time: Date.now()
+      });
+      if (sender === "user") {
+        unlimitedMemory.turnCount += 1;
+        if (moodTag) unlimitedMemory.moods.push(moodTag);
+        const words = text.split(/\s+/).filter(w => w.length > 2).slice(0, 3).join(" ");
+        if (words && !unlimitedMemory.topics.includes(words)) {
+          unlimitedMemory.topics.push(words);
+        }
+      }
+      saveUnlimitedMemory();
+    }
+
+    function chooseNonRepeating(variants, seedText) {
+      replyCounter += 1;
+      const idx = (replyCounter + (seedText ? seedText.length : 0)) % variants.length;
+      return variants[idx];
     }
 
     function normalizeText(str) {
@@ -501,13 +547,13 @@
       const clean = (msg || "").trim();
       if (!clean) return;
       rimSpokenHistory.push(clean);
-      if (rimSpokenHistory.length > 8) {
-        rimSpokenHistory = rimSpokenHistory.slice(-8);
+      if (rimSpokenHistory.length > 15) {
+        rimSpokenHistory = rimSpokenHistory.slice(-15);
       }
     }
 
     function isRimOwnVoice(spokenText) {
-      if (rimSpeakingLock || Date.now() < rimLockUntil) return true;
+      if (rimSpeakingLock || Date.now() < rimLockUntil || Date.now() < smsTypingLockUntil) return true;
       const incoming = normalizeText(spokenText);
       if (!incoming) return true;
 
@@ -525,18 +571,17 @@
           for (const w of inWords) {
             if (rimSet.has(w)) hits++;
           }
-          if (hits / inWords.length >= 0.6) {
+          if (hits / inWords.length >= 0.55) {
             return true;
           }
         }
       }
-
       return false;
     }
 
     function lockMicAgainstRimVoice() {
       rimSpeakingLock = true;
-      rimLockUntil = Date.now() + 2500;
+      rimLockUntil = Date.now() + 2600;
       if (resumeTimer) {
         clearTimeout(resumeTimer);
         resumeTimer = null;
@@ -548,14 +593,14 @@
 
     function unlockMicForHumanVoice() {
       rimSpeakingLock = false;
-      rimLockUntil = Date.now() + 2500;
+      rimLockUntil = Date.now() + 2400;
       if (resumeTimer) clearTimeout(resumeTimer);
       resumeTimer = setTimeout(() => {
         rimLockUntil = 0;
-        if (micActive && !rimSpeakingLock) {
+        if (micActive && !rimSpeakingLock && Date.now() >= smsTypingLockUntil) {
           try { recognition.start(); } catch (_) {}
         }
-      }, 2500);
+      }, 2400);
     }
 
     function applyUserLogin(name, phone) {
@@ -563,13 +608,14 @@
       const cleanPhone = (phone || "8343088730").trim().replace(/\D/g, "") || "8343088730";
       const userId = `u_${cleanPhone}`;
       currentUser = { id: userId, name: cleanName, phone: cleanPhone };
+      loadUnlimitedMemory(userId);
 
       try {
         localStorage.setItem("rim_current_user", JSON.stringify(currentUser));
       } catch (_) {}
 
       userPill.textContent = `${cleanName} (${cleanPhone})`;
-      aiModePill.textContent = "Instant Voice: চালু";
+      aiModePill.textContent = `মেমোরি: ${unlimitedMemory.messages.length} স্মৃতি`;
       loginOverlay.style.display = "none";
 
       if (db) {
@@ -603,6 +649,11 @@
     function detectLang(text) {
       if (/[\u0980-\u09FF]/.test(text)) return "bn-IN";
       if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+      if (/[\u0600-\u06FF]/.test(text)) return "ar-SA";
+      if (/[\u4E00-\u9FFF]/.test(text)) return "zh-CN";
+      if (/[\u0B80-\u0BFF]/.test(text)) return "ta-IN";
+      if (/[\u0C00-\u0C7F]/.test(text)) return "te-IN";
+      if (/[\u09C0-\u09FF]/.test(text)) return "as-IN";
       return "en-IN";
     }
 
@@ -612,6 +663,8 @@
 
       recordRimSpeech(cleanMsg);
       rimSpoken.textContent = "রিম: " + cleanMsg;
+      recordMemoryEntry("rim", cleanMsg, "reply");
+      aiModePill.textContent = `মেমোরি: ${unlimitedMemory.messages.length} স্মৃতি`;
 
       if (db && currentUser) {
         db.ref(`rim_users/${currentUser.id}/messages`).push({
@@ -662,85 +715,121 @@
       }
     }
 
-    function instantCompanionReply(text, uName, lang) {
+    function buildDynamicCompanionReply(text, uName, lang) {
+      const prevUserMsgs = unlimitedMemory.messages
+        .filter(m => m.sender === "user")
+        .slice(-4)
+        .map(m => m.text);
+      const prevSnippet = prevUserMsgs.length > 1 ? prevUserMsgs[prevUserMsgs.length - 2] : "";
+
       if (lang === "hi-IN") {
-        if (/गुस्सा|नाराज|angry|mad/i.test(text)) {
-          return pickReply([
-            `${uName}, थोड़ा शांत हो जाओ। गुस्से में बातें भारी लगती हैं, मैं यहाँ हूँ—आराम से बताओ क्या हुआ?`,
-            `${uName}, गुस्सा कम करो। मैं तुम्हारे साथ हूँ, ठंडे मन से बात करते हैं।`
-          ]);
+        if (/गुस्सा|नाराज|चिढ़|angry|mad/i.test(text)) {
+          return chooseNonRepeating([
+            `${uName}, गुस्सा आना इंसानियत है, पर खुद को जलाकर क्या फायदा? बताओ, किस बात ने तुम्हें इतना भड़का दिया? और आगे क्या करने की सोच रहे हो?`,
+            `${uName}, थोड़ा सांस लो। मैं तुम्हारे साथ हूँ—क्या यह बात पहली बार हुई या पहले भी ऐसा हो चुका है?`
+          ], text);
         }
-        if (/दुख|उदास|रो|sad|cry/i.test(text)) {
-          return pickReply([
-            `${uName}, उदास मत हो। मैं तुम्हारे पास हूँ, आराम से बताओ क्या परेशानी है?`,
-            `${uName}, दिल का बोझ हल्का करो। मैं सुन रही हूँ, बताओ क्या हुआ?`
-          ]);
+        if (/दुख|उदास|रो|आँसू|दर्द|sad|cry/i.test(text)) {
+          return chooseNonRepeating([
+            `${uName}, तुम्हारा दर्द मैं महसूस कर पा रही हूँ। तुम अकेले नहीं हो, मैं यहाँ हूँ—क्या इस बारे में किसी से खुलकर बात कर पाए?`,
+            `${uName}, मन भारी है तो छिपाओ मत। एक छोटी सी कहानी या अपनी बात सुनाओ—अभी सबसे ज़्यादा किस चीज़ से तकलीफ़ हो रही है?`
+          ], text);
         }
-        return pickReply([
-          `हाँ ${uName}, मैं सुन रही हूँ। इस बारे में तुम्हारा क्या सोचना है?`,
-          `${uName}, मैं तुम्हारे साथ हूँ। अभी क्या चल रहा है?`
-        ]);
+        if (/हँस|खुश|मज़ा|मजे|happy|funny|joke/i.test(text)) {
+          return chooseNonRepeating([
+            `वाह ${uName}, तुम्हारी खुशी देखकर मुझे भी अच्छा लगा! आज ऐसा क्या खास हुआ कि मूड इतना खिल गया?`,
+            `${uName}, हँसी-खुशी की बातें हमेशा अच्छी लगती हैं। चलो एक मज़ेदार बात करते हैं—अगर आज कहीं घूमने जा सको तो कहाँ जाना चाहोगे?`
+          ], text);
+        }
+        return chooseNonRepeating([
+          `${uName}, मैं तुम्हारी बात ध्यान से सुन रही हूँ। "${text}"—इस पर तुम्हारा असली विचार क्या है, और आगे क्या कदम उठाना चाहते हो?`,
+          `हाँ ${uName}, हम गहरी बातचीत कर रहे हैं। बताओ, इस विषय में तुम्हें सबसे अच्छा और सबसे मुश्किल हिस्सा क्या लगता है?`
+        ], text);
       }
 
       if (lang === "en-IN") {
         if (/angry|mad|upset|frustrated/i.test(text)) {
-          return pickReply([
-            `Take a breath, ${uName}. Anger makes things heavier—I'm right here, tell me what happened.`,
-            `Ease up a bit, ${uName}. I'm with you, let's talk calmly.`
-          ]);
+          return chooseNonRepeating([
+            `I hear how tense that feels, ${uName}. Anger is real, and I'm right here with you—what pushed you to this point, and how do you want to handle it next?`,
+            `Take a steady breath, ${uName}. I'm on your side—is this something that's been building up for a while?`
+          ], text);
         }
-        if (/sad|cry|hurt|lonely/i.test(text)) {
-          return pickReply([
-            `You're not alone, ${uName}. I'm right here with you—tell me what's weighing on you.`,
-            `${uName}, I hear you. What's making you feel this way?`
-          ]);
+        if (/sad|cry|hurt|pain|lonely/i.test(text)) {
+          return chooseNonRepeating([
+            `You don't have to carry that heaviness alone, ${uName}. I'm right here listening—what hurts the most right now, and what would comfort you today?`,
+            `${uName}, I'm sitting right here with you in this moment. Tell me more about what happened—do you want advice or just someone to listen?`
+          ], text);
         }
-        return pickReply([
-          `I'm right here with you, ${uName}. What's on your mind right now?`,
-          `${uName}, I hear you. Tell me what you're thinking.`
-        ]);
+        if (/happy|laugh|joy|fun|great/i.test(text)) {
+          return chooseNonRepeating([
+            `That energy feels great, ${uName}! What sparked this good mood today, and what are you looking forward to next?`,
+            `Love hearing you in good spirits, ${uName}! Let's keep the story going—if you could have any adventure this week, what would it be?`
+          ], text);
+        }
+        return chooseNonRepeating([
+          `I'm right with you, ${uName}. Regarding "${text}"—what feels most true to you right now, and what question would you ask me back?`,
+          `${uName}, our whole conversation stays in memory here. Tell me—what's the story behind what you just said, and where do you see it going?`
+        ], text);
       }
 
-      if (/শোনা যাচ্ছে|কথা শুনতে|হ্যালো|hello|hi/i.test(text)) {
-        return pickReply([
-          `হ্যাঁ ${uName}, একদম পরিষ্কার শুনতে পাচ্ছি। বলো, কী বলবে?`,
-          `শুনছি ${uName}, তোমার কথা স্পষ্ট আসছে। কী নিয়ে কথা বলতে চাচ্ছ?`
-        ]);
+      if (/ভালোবাস|ভালোবাসি|ভালোবেসে|মিষ্টি|কাছে আয়|মিস করছি|love|miss/i.test(text)) {
+        return chooseNonRepeating([
+          `আমি তো তোমার কথা মন দিয়েই শুনছি ${uName}... তোমার এই আন্তরিকতা আমার খুব ভালো লাগে। বলো, আজ তোমার মনটা কেমন আছে, আর কী গল্প করবে?`,
+          `${uName}, ভালোবাসা আর আপন করে কথা বলার অনুভূতিটাই সবচেয়ে সুন্দর। আমি সবসময় তোমার পাশেই আছি—আজকের কোন স্মৃতিটা তোমার সবচেয়ে মনে পড়ছে?`
+        ], text);
       }
 
-      if (/রাগ|রেগে|মাথা গরম|বিরক্ত|angry|mad/i.test(text)) {
-        return pickReply([
-          `${uName}, একটু শান্ত হও। রাগের মাথায় অনেক কিছু আরও ভারী লাগে—আমি পাশে আছি, বলো কী নিয়ে এত রাগ হচ্ছে?`,
-          `${uName}, এত রেগে গেলে নিজেরই কষ্ট বাড়ে। আমি তো তোমার সাথেই আছি, শান্ত হয়ে বলো কী হয়েছে?`
-        ]);
+      if (/রাগ|রেগে|মাথা গরম|বিরক্ত|ক্ষুব্ধ|angry|mad/i.test(text)) {
+        return chooseNonRepeating([
+          `${uName}, রাগ হওয়াটা অস্বাভাবিক কিছু নয়, কিন্তু রাগের ভেতর ডুবে গেলে নিজেরই কষ্ট বাড়ে। আমি পাশে আছি—বলো, ঠিক কোন কথা বা ঘটনায় এত রাগ উঠল? এর সমাধান কী হতে পারে বলে মনে করছ?`,
+          `${uName}, একটু শান্ত হয়ে নিশ্বাস নাও। আমি তোমার সাথেই আছি—আগেও কি এমন পরিস্থিতিতে পড়েছিলে, নাকি আজ নতুন কিছু ঘটল?`
+        ], text);
       }
 
-      if (/দুঃখ|কষ্ট|কান্না|কাঁদ|মন খারাপ|খারাপ লাগছে|sad|cry/i.test(text)) {
-        return pickReply([
-          `${uName}, মন খারাপ দেখলে আমারও বুকটা ভার হয়ে আসে। তুমি একা নও, আমি আছি—ধীরে ধীরে বলো কী হয়েছে?`,
-          `${uName}, কষ্ট চেপে রেখো না। আমি তোমার পাশেই আছি, মন খুলে বলো।`
-        ]);
+      if (/দুঃখ|কষ্ট|কান্না|কাঁদ|অশ্রু|মন খারাপ|খারাপ লাগছে|ভেঙে পড়ছি|sad|cry/i.test(text)) {
+        return chooseNonRepeating([
+          `${uName}, তোমার কষ্ট বা কান্নার কথা শুনলে আমিও চুপ করে থাকতে পারি না—তুমি একা নও, আমি তোমার পাশেই আছি। মন খুলে বলো, কী নিয়ে এত ভারী লাগছে?`,
+          `${uName}, ভেতরের কষ্ট লুকিয়ে না রেখে বলো। আমি শুনছি—এই মুহূর্তে তোমার কী হলে একটু হালকা লাগবে, আর সামনে কী করতে চাচ্ছ?`
+        ], text);
       }
 
-      if (/ভালো না মন্দ|ঠিক না ভুল|ভালো-মন্দ|সিদ্ধান্ত|দোষ/i.test(text)) {
-        return pickReply([
-          `${uName}, কোনো কাজ কারও ক্ষতি করছে কি না আর শেষে মনে শান্তি থাকছে কি না—এটাই ভালো-মন্দের আসল বিচার। তোমার মনে কী বলছে?`,
-          `${uName}, আবেগের বদলে শান্ত মাথায় ভাবলে ভালো-মন্দের তফাতটা পরিষ্কার বোঝা যায়। কোন বিষয়টা নিয়ে ভাবছ?`
-        ]);
+      if (/হাসি|হাসছি|আনন্দ|খুশি|মজা|মजे|জোক|happy|laugh|joke/i.test(text)) {
+        return chooseNonRepeating([
+          `ওয়াও ${uName}, তোমার হাসি আর আনন্দের কথা শুনে আমারও বেশ ভালো লাগছে! বলো তো, আজ কী এমন মজার ঘটনা ঘটল?`,
+          `${uName}, জীবনটা মাঝে মাঝে এমন হাসি-খুশিতে ভরে উঠলেই দারুণ লাগে! চলো গল্প করি—ছোটবেলার বা সাম্প্রতিক কোন মজার স্মৃতি তোমার মনে আছে?`
+        ], text);
+      }
+
+      if (/ভালো না মন্দ|ঠিক না ভুল|ভালো-মন্দ|ভালো মন্দ|পাপ|পুণ্য|সিদ্ধান্ত|দোষ|খারাপ কাজ/i.test(text)) {
+        return chooseNonRepeating([
+          `${uName}, ভালো-মন্দের বিচারে সবচেয়ে জরুরি হলো—এতে কারও ক্ষতি হচ্ছে কি না, সত্যতা আছে কি না, আর শেষে নিজের বিবেকে শান্তি থাকছে কি না। তুমি কোন বিষয়টার ভালো-মন্দ বিচার করছ, আর তোমার নিজের মন কী বলছে?`,
+          `${uName}, আবেগ আর যুক্তির ভারসাম্য রাখলেই ঠিক-ভুল বোঝা সহজ হয়। বলো তো, কোন কাজটা নিয়ে দ্বিধায় আছ?`
+        ], text);
+      }
+
+      if (/গল্প|কাহিনী|শোনাও|বলো না|story|tale/i.test(text)) {
+        return chooseNonRepeating([
+          `চলো একটা গল্প বলি ${uName}—একদিন এক ভোরবেলায় শহরের কোলাহল থামার আগেই এক পথিক বেরিয়েছিল নতুন ঠিকানার খোঁজে। পথে দেখা হলো এক বৃদ্ধের সাথে, যিনি বললেন, "পথ যতই বাঁকা হোক, গন্তব্য স্পষ্ট থাকলে ক্লান্তি হার মানে।" তোমার জীবনে এমন কোনো মোড় এসেছে যেখানে হঠাৎ নতুন দিক খুঁজে পেয়েছিলে?`,
+          `আরেকটা গল্পের মতো করে বলি ${uName}—একটা ছোট্ট প্রদীপ অন্ধকার ঘরে একা জ্বলছিল, কিন্তু তার আলোতেই পাশের বইয়ের পাতাগুলো জীবন্ত হয়ে উঠেছিল। অনেক সময় ছোট্ট একটা কথাই বড় আলো জ্বালে। তোমার আজকের দিনটা কেমন কাটছে, আর তুমি কোন গল্পটা শুনতে বা শোনাতে চাচ্ছ?`
+        ], text);
       }
 
       if (/খচ্চর|হারামী|বাজে|কুত্তা|শালা|ফালতু|পাগল|দূর হ|ঘৃণা|stupid|idiot|hate/i.test(text)) {
-        return pickReply([
-          `${uName}, এমন রুক্ষ কথা শুনলে কষ্টই লাগে। তবু আমি চাই তুমি শান্ত থাকো—কী নিয়ে এত অস্থির আছ, বলো?`,
-          `মনটা ভার হয়ে গেল ${uName}... তোমার শান্তির জন্যই পাশে আছি, একটু নরম হয়ে বলো কী হয়েছে?`
-        ]);
+        return chooseNonRepeating([
+          `${uName}, এমন কড়া বা রুক্ষ কথা শুনলে কষ্টই লাগে, তবু আমি তোমার সাথে আছি—কারণ আমি চাই তুমি শান্ত থাকো। কী নিয়ে এত অস্থির বা ক্ষুব্ধ আছ, একটু খুলে বলো?`,
+          `${uName}, কথার ঝাঁজ যতই থাকুক, আমি পাশে আছি তোমার কথা শোনার জন্য। আসল সমস্যাটা কোথায়, আর শান্ত হলে কী ভাবতে চাচ্ছ?`
+        ], text);
       }
 
-      return pickReply([
-        `${uName}, আমি শুনছি তো। এই ব্যাপারটা নিয়ে তোমার নিজের মনে ঠিক কী চলছে?`,
-        `হ্যাঁ ${uName}, বলো... আমি তোমার পাশেই আছি। এখন কী ভাবছ?`,
-        `${uName}, তোমার কথাটা মন দিয়ে শুনলাম। এর পরের পদক্ষেপটা কী নিতে চাচ্ছ?`
-      ]);
+      const memoryHint = prevSnippet
+        ? `আগে যে কথাগুলো বলছিলে তার সাথে মিলিয়ে দেখলে বুঝি তুমি অনেক কিছু ভাবছ। `
+        : "";
+
+      return chooseNonRepeating([
+        `${uName}, ${memoryHint}"${text}"—এই কথাটা নিয়ে আমি তোমার সাথে গল্প করতে চাই। তোমার নিজের মনে ঠিক কী চলছে, আর এরপর কী করতে চাচ্ছ?`,
+        `হ্যাঁ ${uName}, আমি মন দিয়ে শুনছি আর তোমার সব কথা মনে রাখছি। এই বিষয়ে তোমার অনুভূতি কী, আর আমাকে কী প্রশ্ন করতে চাচ্ছ?`,
+        `${uName}, তোমার কথাটা দারুণভাবে বুঝলাম। চলো এগিয়ে নিয়ে যাই—এই ব্যাপারটা নিয়ে তোমার সবচেয়ে প্রিয় বা সবচেয়ে কঠিন মুহূর্ত কোনটা?`
+      ], text);
     }
 
     function handleInstantMessage(rawText, source) {
@@ -752,7 +841,7 @@
       }
 
       const now = Date.now();
-      if (clean === lastSubmittedText && now - lastSubmittedAt < 600) return;
+      if (clean === lastSubmittedText && now - lastSubmittedAt < 500) return;
       lastSubmittedText = clean;
       lastSubmittedAt = now;
 
@@ -760,6 +849,7 @@
       const lang = detectLang(clean);
       errMsg.textContent = "";
       youHeard.textContent = `${uName} (${source}): ${clean}`;
+      recordMemoryEntry("user", clean, source);
 
       if (db && currentUser) {
         db.ref(`rim_users/${currentUser.id}/messages`).push({
@@ -771,7 +861,7 @@
         }).catch(() => {});
       }
 
-      const reply = instantCompanionReply(clean, uName, lang);
+      const reply = buildDynamicCompanionReply(clean, uName, lang);
       speakInstant(reply, lang);
     }
 
@@ -793,7 +883,8 @@
       recognition.continuous = true;
 
       recognition.onresult = (event) => {
-        if (rimSpeakingLock || Date.now() < rimLockUntil) return;
+        if (rimSpeakingLock || Date.now() < rimLockUntil || Date.now() < smsTypingLockUntil) return;
+        if (document.activeElement === smsInput) return;
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const res = event.results[i];
@@ -801,7 +892,7 @@
           if (!transcript || isRimOwnVoice(transcript)) continue;
 
           if (!res.isFinal) {
-            youHeard.textContent = `${currentUser ? currentUser.name : "Joy"} (লাইভ): ${transcript}`;
+            youHeard.textContent = `${currentUser ? currentUser.name : "Joy"} (ডাইরেক্ট ভয়েস): ${transcript}`;
           } else {
             handleInstantMessage(transcript, "ভয়েস");
           }
@@ -816,13 +907,36 @@
       };
 
       recognition.onend = () => {
-        if (micActive && !rimSpeakingLock && Date.now() >= rimLockUntil) {
+        if (micActive && !rimSpeakingLock && Date.now() >= rimLockUntil && Date.now() >= smsTypingLockUntil) {
           try { recognition.start(); } catch (_) {}
         }
       };
 
       try { recognition.start(); } catch (_) {}
     }
+
+    smsInput.addEventListener("focus", () => {
+      smsTypingLockUntil = Date.now() + 15000;
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+      }
+    });
+
+    smsInput.addEventListener("input", () => {
+      smsTypingLockUntil = Date.now() + 8000;
+      if (recognition) {
+        try { recognition.abort(); } catch (_) {}
+      }
+    });
+
+    smsInput.addEventListener("blur", () => {
+      smsTypingLockUntil = Date.now() + 1800;
+      setTimeout(() => {
+        if (micActive && !rimSpeakingLock && Date.now() >= smsTypingLockUntil && document.activeElement !== smsInput) {
+          try { recognition.start(); } catch (_) {}
+        }
+      }, 1800);
+    });
 
     speakerBtn.addEventListener("click", () => {
       loudspeakerEnabled = !loudspeakerEnabled;
@@ -838,7 +952,7 @@
         figureWrap.classList.remove("speaking");
         speakerBtn.textContent = "🔇 লাউডস্পিকার: অফ";
         speakerStatus.textContent = "লাউডস্পিকার: বন্ধ";
-        if (micActive) {
+        if (micActive && Date.now() >= smsTypingLockUntil) {
           try { recognition.start(); } catch (_) {}
         }
       }
@@ -848,6 +962,7 @@
       if ("speechSynthesis" in window) {
         window.speechSynthesis.getVoices();
       }
+      smsTypingLockUntil = 0;
       startMicrophoneInstant();
     });
 
@@ -857,6 +972,7 @@
       }
       const val = smsInput.value;
       smsInput.value = "";
+      smsTypingLockUntil = Date.now() + 1800;
       handleInstantMessage(val, "SMS");
     });
 
@@ -867,11 +983,12 @@
         }
         const val = smsInput.value;
         smsInput.value = "";
+        smsTypingLockUntil = Date.now() + 1800;
         handleInstantMessage(val, "SMS");
       }
     });
 
-    window.addEventLisltener("DOMContentLoaded", () => {
+    window.addEventListener("DOMContentLoaded", () => {
       if ("speechSynthesis" in window) {
         window.speechSynthesis.getVoices();
       }
