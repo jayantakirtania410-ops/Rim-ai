@@ -479,9 +479,10 @@
     let recognition = null;
     let micActive = false;
     let loudspeakerEnabled = true;
-    let isRimSpeaking = false;
-    let ignoreMicUntil = 0;
-    let lastRimReplyText = "";
+    let rimSpeakingLock = false;
+    let rimLockUntil = 0;
+    let resumeTimer = null;
+    let rimSpokenHistory = [];
     let chatHistory = [];
     let lastSubmittedText = "";
     let lastSubmittedAt = 0;
@@ -509,42 +510,65 @@
         .toLowerCase();
     }
 
-    function isEchoOfRim(spokenText) {
-      if (isRimSpeaking || Date.now() < ignoreMicUntil) return true;
-      const a = normalizeText(spokenText);
-      const b = normalizeText(lastRimReplyText);
-      if (!a || !b) return false;
-      if (a === b || b.includes(a) || a.includes(b)) return true;
-
-      const aWords = new Set(a.split(" ").filter(Boolean));
-      const bWords = new Set(b.split(" ").filter(Boolean));
-      if (!aWords.size || !bWords.size) return false;
-
-      let overlap = 0;
-      aWords.forEach(w => {
-        if (bWords.has(w)) overlap++;
-      });
-      return overlap / aWords.size >= 0.75;
+    function recordRimSpeech(msg) {
+      const clean = (msg || "").trim();
+      if (!clean) return;
+      rimSpokenHistory.push(clean);
+      if (rimSpokenHistory.length > 8) {
+        rimSpokenHistory = rimSpokenHistory.slice(-8);
+      }
     }
 
-    function pauseMicWhileSpeaking() {
-      isRimSpeaking = true;
-      ignoreMicUntil = Date.now() + 1200;
+    function isRimOwnVoice(spokenText) {
+      if (rimSpeakingLock || Date.now() < rimLockUntil) return true;
+      const incoming = normalizeText(spokenText);
+      if (!incoming) return true;
+
+      for (const prevRim of rimSpokenHistory) {
+        const rimNorm = normalizeText(prevRim);
+        if (!rimNorm) continue;
+        if (incoming === rimNorm || rimNorm.includes(incoming) || incoming.includes(rimNorm)) {
+          return true;
+        }
+
+        const inWords = incoming.split(" ").filter(w => w.length > 1);
+        const rimSet = new Set(rimNorm.split(" ").filter(w => w.length > 1));
+        if (inWords.length > 0 && rimSet.size > 0) {
+          let hits = 0;
+          for (const w of inWords) {
+            if (rimSet.has(w)) hits++;
+          }
+          if (hits / inWords.length >= 0.6) {
+            return true;
+          }
+        }
+      }
+
+      return false;
+    }
+
+    function lockMicAgainstRimVoice() {
+      rimSpeakingLock = true;
+      rimLockUntil = Date.now() + 2500;
+      if (resumeTimer) {
+        clearTimeout(resumeTimer);
+        resumeTimer = null;
+      }
       if (recognition) {
         try { recognition.abort(); } catch (_) {}
       }
     }
 
-    function resumeMicAfterSpeaking() {
-      isRimSpeaking = false;
-      ignoreMicUntil = Date.now() + 900;
-      if (micActive) {
-        setTimeout(() => {
-          if (micActive && !isRimSpeaking) {
-            try { recognition.start(); } catch (_) {}
-          }
-        }, 550);
-      }
+    function unlockMicForHumanVoice() {
+      rimSpeakingLock = false;
+      rimLockUntil = Date.now() + 2500;
+      if (resumeTimer) clearTimeout(resumeTimer);
+      resumeTimer = setTimeout(() => {
+        rimLockUntil = 0;
+        if (micActive && !rimSpeakingLock) {
+          try { recognition.start(); } catch (_) {}
+        }
+      }, 2500);
     }
 
     function applyUserLogin(name, phone, apiKey) {
@@ -603,7 +627,7 @@
       const cleanMsg = (message || "").trim();
       if (!cleanMsg) return;
 
-      lastRimReplyText = cleanMsg;
+      recordRimSpeech(cleanMsg);
       rimSpoken.textContent = "রিম: " + cleanMsg;
 
       if (db && currentUser) {
@@ -616,12 +640,12 @@
       }
 
       if (!loudspeakerEnabled || !("speechSynthesis" in window)) {
-        resumeMicAfterSpeaking();
+        unlockMicForHumanVoice();
         return;
       }
 
       try {
-        pauseMicWhileSpeaking();
+        lockMicAgainstRimVoice();
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(cleanMsg);
         utter.lang = lang;
@@ -636,22 +660,22 @@
         if (voice) utter.voice = voice;
 
         utter.onstart = () => {
-          isRimSpeaking = true;
+          lockMicAgainstRimVoice();
           figureWrap.classList.add("speaking");
         };
         utter.onend = () => {
           figureWrap.classList.remove("speaking");
-          resumeMicAfterSpeaking();
+          unlockMicForHumanVoice();
         };
         utter.onerror = () => {
           figureWrap.classList.remove("speaking");
-          resumeMicAfterSpeaking();
+          unlockMicForHumanVoice();
         };
 
         window.speechSynthesis.speak(utter);
       } catch (_) {
         figureWrap.classList.remove("speaking");
-        resumeMicAfterSpeaking();
+        unlockMicForHumanVoice();
       }
     }
 
@@ -795,7 +819,7 @@
       const clean = (rawText || "").trim();
       if (!clean) return;
 
-      if (source === "ভয়েস" && isEchoOfRim(clean)) {
+      if (source === "ভয়েস" && isRimOwnVoice(clean)) {
         return;
       }
 
@@ -852,12 +876,12 @@
       recognition.continuous = true;
 
       recognition.onresult = (event) => {
-        if (isRimSpeaking || Date.now() < ignoreMicUntil) return;
+        if (rimSpeakingLock || Date.now() < rimLockUntil) return;
 
         for (let i = event.resultIndex; i < event.results.length; i++) {
           const res = event.results[i];
           const transcript = res[0].transcript.trim();
-          if (!transcript || isEchoOfRim(transcript)) continue;
+          if (!transcript || isRimOwnVoice(transcript)) continue;
 
           if (!res.isFinal) {
             youHeard.textContent = `${currentUser ? currentUser.name : "Joy"} (লাইভ): ${transcript}`;
@@ -875,7 +899,7 @@
       };
 
       recognition.onend = () => {
-        if (micActive && !isRimSpeaking && Date.now() >= ignoreMicUntil) {
+        if (micActive && !rimSpeakingLock && Date.now() >= rimLockUntil) {
           try { recognition.start(); } catch (_) {}
         }
       };
@@ -892,7 +916,8 @@
         if ("speechSynthesis" in window) {
           try { window.speechSynthesis.cancel(); } catch (_) {}
         }
-        isRimSpeaking = false;
+        rimSpeakingLock = false;
+        rimLockUntil = 0;
         figureWrap.classList.remove("speaking");
         speakerBtn.textContent = "🔇 লাউডস্পিকার: অফ";
         speakerStatus.textContent = "লাউডস্পিকার: বন্ধ";
