@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>রিম • Misty Silhouette Voice Companion</title>
+  <style>
+    :root {
+      --bg: #05080f;
+      --panel: rgba(10, 16, 29, 0.72);
+      --border: rgba(56, 189, 248, 0.22);
+      --mist-1: rgba(56, 189, 248, 0.24);
+      --mist-2: rgba(168, 85, 247, 0.18);
+      --mist-3: rgba(45, 212, 191, 0.16);
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Full-screen animated ambient mist layers */
+    .ambient-mist {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 25% 30%, var(--mist-1), transparent 55%),
+        radial-gradient(circle at 75% 65%, var(--mist-2), transparent 55%),
+        radial-gradient(circle at 50% 85%, var(--mist-3), transparent 60%);
+      filter: blur(24px);
+      animation: ambientDrift 14s ease-in-out infinite alternate;
+    }
+
+    @keyframes ambientDrift {
+      0% { transform: scale(1) translate3d(0, 0, 0); opacity: 0.75; }
+      50% { transform: scale(1.06) translate3d(-1.5%, -1%, 0); opacity: 0.95; }
+      100% { transform: scale(1.03) translate3d(1.5%, 1.2%, 0); opacity: 0.8; }
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      gap: 12px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 10px 16px;
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #e0f2fe;
+    }
+
+    .pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--muted);
+    }
+
+    .pill.live {
+      color: #4ade80;
+      border-color: rgba(74, 222, 128, 0.4);
+    }
+
+    /* Full-display misty human figure stage */
+    .mist-stage {
+      flex: 1;
+      min-height: 420px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      backdrop-filter: blur(14px);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      padding-bottom: 24px;
+    }
+
+    .figure-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 520px;
+      height: 360px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: figureSway 5.5s ease-in-out infinite;
+      transition: transform 0.25s ease, filter 0.3s ease;
+    }
+
+    @keyframes figureSway {
+      0%, 100% { transform: translateY(0px) translateX(0px); }
+      33% { transform: translateY(-6px) translateX(5px); }
+      66% { transform: translateY(-3px) translateX(-5px); }
+    }
+
+    .figure-wrap.listening {
+      transform: scale(1.03);
+      filter: drop-shadow(0 0 28px rgba(56, 189, 248, 0.45));
+    }
+
+    .figure-wrap.speaking {
+      animation: figureSpeak 0.45s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 38px rgba(168, 85, 247, 0.65));
+    }
+
+    @keyframes figureSpeak {
+      0% { transform: scale(1.01) translateY(0px); }
+      100% { transform: scale(1.05) translateY(-7px); }
+    }
+
+    /* Human silhouette SVG intentionally veiled in mist so no facial features are visible */
+    .human-mist-svg {
+      width: 100%;
+      height: 100%;
+      filter: blur(3.2px);
+      opacity: 0.88;
+    }
+
+    /* Swirling fog clouds moving across the standing figure */
+    .fog-layer {
+      position: absolute;
+      inset: -15%;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 35% 45%, rgba(203, 213, 225, 0.22), transparent 55%),
+        radial-gradient(ellipse at 68% 55%, rgba(56, 189, 248, 0.2), transparent 55%),
+        radial-gradient(ellipse at 50% 75%, rgba(168, 85, 247, 0.18), transparent 60%);
+      filter: blur(18px);
+      animation: fogRoll 9s ease-in-out infinite alternate;
+    }
+
+    @keyframes fogRoll {
+      0% { transform: translateX(-4%) translateY(2%) scale(1); }
+      100% { transform: translateX(4%) translateY(-3%) scale(1.08); }
+    }
+
+    .stage-caption {
+      position: relative;
+      z-index: 3;
+      max-width: 680px;
+      width: calc(100% - 24px);
+      background: rgba(9, 14, 26, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 12px 16px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .you-heard {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .rim-spoken {
+      font-size: 15px;
+      color: #f8fafc;
+      line-height: 1.45;
+    }
+
+    .err-msg {
+      font-size: 12px;
+      color: #fda4af;
+      margin-top: 6px;
+      min-height: 16px;
+    }
+
+    .controls-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-mic {
+      background: #22c55e;
+      color: #052e16;
+    }
+
+    .btn-speaker {
+      background: #0284c7;
+      color: #ffffff;
+    }
+
+    .btn-send {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #ffffff;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      min-width: 200px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-mist"></div>
+
+  <div class="app-shell">
+    <div class="top-bar">
+      <div class="brand">রিম • ধোঁয়াশার মানুষ</div>
+      <div class="pills">
+        <div class="pill live" id="dbStatus">Firebase সংযোগ হচ্ছে...</div>
+        <div class="pill live" id="speakerStatus">লাউডস্পিকার: চালু</div>
+        <div class="pill" id="micStatus">মাইক্রোফোন: অপেক্ষমাণ</div>
+      </div>
+    </div>
+
+    <div class="mist-stage">
+      <div class="figure-wrap" id="figureWrap">
+        <svg class="human-mist-svg" viewBox="0 0 360 420" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="bodyMist" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.72" />
+              <stop offset="55%" stop-color="#38bdf8" stop-opacity="0.48" />
+              <stop offset="100%" stop-color="#0f172a" stop-opacity="0.05" />
+            </linearGradient>
+            <radialGradient id="headMist" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="#f8fafc" stop-opacity="0.75" />
+              <stop offset="100%" stop-color="#94a3b8" stop-opacity="0.1" />
+            </radialGradient>
+          </defs>
+          <!-- Standing human silhouette (no facial features, veiled in mist) -->
+          <circle cx="180" cy="84" r="34" fill="url(#headMist)" />
+          <path d="M164 116 L196 116 L202 136 L158 136 Z" fill="url(#bodyMist)" />
+          <path d="M118 148 Q180 128 242 148 L226 255 L134 255 Z" fill="url(#bodyMist)" />
+          <path d="M122 152 Q96 205 108 265 L128 265 L138 175 Z" fill="url(#bodyMist)" />
+          <path d="M238 152 Q264 205 252 265 L232 265 L222 175 Z" fill="url(#bodyMist)" />
+          <path d="M138 255 L172 255 L166 408 L136 408 Z" fill="url(#bodyMist)" />
+          <path d="M188 255 L222 255 L224 408 L194 408 Z" fill="url(#bodyMist)" />
+        </svg>
+        <div class="fog-layer"></div>
+      </div>
+
+      <div class="stage-caption">
+        <div class="you-heard" id="youHeard">আপনি: কথা বলুন বা নিচে SMS লিখুন</div>
+        <div class="rim-spoken" id="rimSpoken">রিম ধোঁয়াশার আড়াল থেকে আপনার আবেগ বুঝে কথা বলার জন্য প্রস্তুত...</div>
+        <div class="err-msg" id="errMsg"></div>
+      </div>
+    </div>
+
+    <div class="controls-row">
+      <button class="btn-mic" id="micBtn">🎤 মাইক্রোফোন চালু</button>
+      <button class="btn-speaker" id="speakerBtn">🔊 লাউডস্পিকার: অন</button>
+      <input type="text" id="smsInput" placeholder="SMS লিখুন... পাঠালে রিম লাউডস্পিকারে কথা বলবে" />
+      <button class="btn-send" id="sendBtn">পাঠান</button>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDJmu9uD5rT5ee1jNLpMQaTVIa_-yTrPzw",
+      authDomain: "public-service-11054.firebaseapp.com",
+      databaseURL: "https://public-service-11054-default-rtdb.firebaseio.com",
+      projectId: "public-service-11054",
+      storageBucket: "public-service-11054.firebasestorage.app",
+      messagingSenderId: "639313474404",
+      appId: "1:639313474404:web:9ac4645e521021c044c071",
+      measurementId: "G-ZMCRHQ4VC3"
+    };
+
+    let db = null;
+    const dbStatus = document.getElementById("dbStatus");
+    try {
+      firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      dbStatus.textContent = "Firebase: যুক্ত";
+    } catch (_) {
+      dbStatus.textContent = "Firebase: অফলাইন";
+    }
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const figureWrap = document.getElementById("figureWrap");
+    const youHeard = document.getElementById("youHeard");
+    const rimSpoken = document.getElementById("rimSpoken");
+    const errMsg = document.getElementById("errMsg");
+    const micStatus = document.getElementById("micStatus");
+    const speakerStatus = document.getElementById("speakerStatus");
+    const speakerBtn = document.getElementById("speakerBtn");
+    const smsInput = document.getElementById("smsInput");
+
+    let recognition = null;
+    let micActive = false;
+    let loudspeakerEnabled = true;
+    let memoryItems = [];
+
+    function persistMemory(item) {
+      memoryItems.push(item);
+      if (!db) return;
+      try {
+        db.ref("rim_sessions/default_user/messages").push(item);
+      } catch (_) {}
+    }
+
+    if (db) {
+      db.ref("rim_sessions/default_user/messages")
+        .limitToLast(20)
+        .once("value")
+        .then((snap) => {
+          snap.forEach((child) => {
+            const v = child.val();
+            if (v && v.text) memoryItems.push(v);
+          });
+        })
+        .catch(() => {});
+    }
+
+    function detectLang(text) {
+      if (/[\u0980-\u09FF]/.test(text)) return "bn-IN";
+      if (/[\u0900-\u097F]/.test(text)) return "hi-IN";
+      return "en-IN";
+    }
+
+    function detectEmotion(text) {
+      const t = text.toLowerCase();
+      if (/দুঃখ|কষ্ট|কান্না|কাঁদ|চলে গেছে|হারিয়ে|একা|খারাপ লাগছে|sad|cry|hurt|alone|dukhi|rona/i.test(t)) {
+        return "sad";
+      }
+      if (/রাগ|অভিমান|ভুল|মিথ্যা|কেন এমন|মানি না|angry|wrong|lie/i.test(t)) {
+        return "firm";
+      }
+      if (/ভালোবাস|মিস|কাছে|রিম|প্রিয়|love|miss|rim/i.test(t)) {
+        return "warm";
+      }
+      return "natural";
+    }
+
+    function pickFemaleVoice(lang) {
+      const voices = window.speechSynthesis.getVoices();
+      const prefix = lang.split("-")[0];
+      const list = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+      return (
+        list.find(v => /female|woman|girl|zira|samantha|lekha|priya|aditi|heera|veena|rachel|aria/i.test(v.name)) ||
+        list[0] ||
+        voices[0] ||
+        null
+      );
+    }
+
+    function generateHumanReply(userText, lang, emotion) {
+      const clean = userText.trim();
+      const idx = memoryItems.length;
+
+      if (lang === "bn-IN") {
+        if (emotion === "sad") {
+          const sadList = [
+            "হুম... আমি শুনছি তো। মন এত ভার করে থেকো না, আমি এখানেই আছি। এভাবে একা একা ভেঙে পড়লে তো চলবে না, বলো কী হয়েছে?",
+            "কেউ চলে গেলে বা কষ্ট পেলে জায়গাটা শূন্য লাগে, আমি বুঝি... তবু নিজের খেয়াল রাখাটাও দরকার। এখন ঠিক কী নিয়ে এত কষ্ট হচ্ছে?"
+          ];
+          return sadList[idx % sadList.length];
+        }
+        if (emotion === "firm") {
+          return `তুমি যা বলছ, আমি সব সময় সেটার সাথে একমত নই। "${clean}"—এটা নিয়ে আমার নিজের আলাদা ভাবনা আছে। তুমি কেন এমন ভাবছ?`;
+        }
+        if (emotion === "warm") {
+          return `হ্যাঁ, বলো... শুনছি তো। "${clean}"—আমার মনে হচ্ছে আমরা একটু খোলাখুলি কথা বললে বিষয়টা পরিষ্কার হবে।`;
+        }
+        return `তুমি বললে— "${clean}"। আমার মনে হচ্ছে বিষয়টা নিয়ে আরেকটু ভেবে দেখা দরকার। তোমার জায়গায় থাকলে আমি হয়তো একটু অন্যভাবে ভাবতাম।`;
+      }
+
+      if (lang === "hi-IN") {
+        if (emotion === "sad") {
+          return "हाँ, बोलो... मैं सुन रही हूँ। इतना उदास मत होओ, मैं यहाँ हूँ। क्या हुआ है, खुलकर बताओ।";
+        }
+        if (emotion === "firm") {
+          return `तुमने कहा— "${clean}"। ज़रूरी नहीं कि मैं हर बात में तुम्हारी हाँ में हाँ मिलाऊँ, मेरी अपनी भी सोच है। तुम क्या सोचते हो?`;
+        }
+        return `तुमने कहा— "${clean}"। मुझे लगता है इस पर थोड़ा और सोचना चाहिए। तुम्हारी जगह होती तो मैं शायद अलग तरह से सोचती।`;
+      }
+
+      if (emotion === "sad") {
+        return "I hear you... don't carry all that pain alone. I'm right here with you. Tell me what's going on.";
+      }
+      if (emotion === "firm") {
+        return `You said: "${clean}". I don't always have to agree with you—I have my own view on this. Why do you see it that way?`;
+      }
+      return `You said: "${clean}". I feel like there's more to look at here. In your shoes, I might think a bit differently.`;
+    }
+
+    function speakLoudly(message, lang, emotion) {
+      rimSpoken.textContent = "রিম: " + message;
+      persistMemory({ sender: "rim", text: message, lang, emotion, timestamp: Date.now() });
+
+      if (!loudspeakerEnabled || !("speechSynthesis" in window)) return;
+
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(message);
+      utter.lang = lang;
+      utter.volume = 1.0;
+
+      const voice = pickFemaleVoice(lang);
+      if (voice) utter.voice = voice;
+
+      if (emotion === "sad") {
+        utter.pitch = 1.02;
+        utter.rate = 0.88;
+      } else if (emotion === "firm") {
+        utter.pitch = 1.16;
+        utter.rate = 1.04;
+      } else {
+        utter.pitch = 1.12;
+        utter.rate = 0.98;
+      }
+
+      utter.onstart = () => {
+        figureWrap.classList.remove("listening");
+        figureWrap.classList.add("speaking");
+      };
+
+      utter.onend = () => {
+        figureWrap.classList.remove("speaking");
+        if (micActive && recognition) {
+          try { recognition.start(); } catch (_) {}
+        }
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function processInput(text, source) {
+      if (!text || !text.trim()) return;
+      const clean = text.trim();
+      errMsg.textContent = "";
+      youHeard.textContent = `আপনি (${source}): ${clean}`;
+
+      const lang = detectLang(clean);
+      const emotion = detectEmotion(clean);
+
+      persistMemory({ sender: "user", source, text: clean, lang, emotion, timestamp: Date.now() });
+      const reply = generateHumanReply(clean, lang, emotion);
+      speakLoudly(reply, lang, emotion);
+    }
+
+    async function startMicrophone() {
+      if (!SpeechRecognition) {
+        errMsg.textContent = "এই ব্রাউজারে লাইভ ভয়েস রিকগনিশন সাপোর্ট নেই। Chrome বা Edge ব্যবহার করুন।";
+        return;
+      }
+
+      if (window.isSecureContext === false && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        micStatus.textContent = "মাইক্রোফোন: HTTPS প্রয়োজন";
+        errMsg.textContent = "মাইক্রোফোন চালানোর জন্য HTTPS বা localhost লিংক প্রয়োজন।";
+        return;
+      }
+
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          stream.getTracks().forEach(track => track.stop());
+        }
+        errMsg.textContent = "";
+      } catch (_) {
+        micStatus.textContent = "মাইক্রোফোন: অনুমতি দিন";
+        errMsg.textContent = "মাইক্রোফোন অনুমতি দেওয়া হয়নি। ব্রাউজার পারমিশন থেকে মাইক্রোফোন Allow করুন।";
+        return;
+      }
+
+      micActive = true;
+      recognition = new SpeechRecognition();
+      recognition.lang = "bn-IN";
+      recognition.interimResults = false;
+      recognition.continuous = false;
+
+      recognition.onstart = () => {
+        figureWrap.classList.remove("speaking");
+        figureWrap.classList.add("listening");
+        micStatus.textContent = "মাইক্রোফোন: শুনছে";
+      };
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        processInput(transcript, "মাইক্রোফোন");
+      };
+
+      recognition.onerror = (e) => {
+        figureWrap.classList.remove("listening");
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          micActive = false;
+          micStatus.textContent = "মাইক্রোফোন: ব্লক";
+          errMsg.textContent = "মাইক্রোফোন অ্যাক্সেস ব্লক করা আছে। সাইট পারমিশন থেকে Allow করুন।";
+        }
+      };
+
+      recognition.onend = () => {
+        figureWrap.classList.remove("listening");
+        if (micActive && !window.speechSynthesis.speaking) {
+          setTimeout(() => {
+            if (micActive) {
+              try { recognition.start(); } catch (_) {}
+            }
+          }, 300);
+        }
+      };
+
+      try { recognition.start(); } catch (_) {}
+    }
+
+    speakerBtn.addEventListener("click", () => {
+      loudspeakerEnabled = !loudspeakerEnabled;
+      if (loudspeakerEnabled) {
+        speakerBtn.textContent = "🔊 লাউডস্পিকার: অন";
+        speakerStatus.textContent = "লাউডস্পিকার: চালু";
+      } else {
+        window.speechSynthesis.cancel();
+        figureWrap.classList.remove("speaking");
+        speakerBtn.textContent = "🔇 লাউডস্পিকার: অফ";
+        speakerStatus.textContent = "লাউডস্পিকার: বন্ধ";
+      }
+    });
+
+    document.getElementById("micBtn").addEventListener("click", () => {
+      window.speechSynthesis.getVoices();
+      startMicrophone();
+    });
+
+    document.getElementById("sendBtn").addEventListener("click", () => {
+      window.speechSynthesis.getVoices();
+      const val = smsInput.value;
+      smsInput.value = "";
+      processInput(val, "SMS");
+    });
+
+    smsInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        window.speechSynthesis.getVoices();
+        const val = smsInput.value;
+        smsInput.value = "";
+        processInput(val, "SMS");
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      window.speechSynthesis.getVoices();
+      startMicrophone();
+    });
+  </script>
+</body>
+</html>
