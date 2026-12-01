@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>রিম • ভার্চুয়াল বন্ধু ও আবেগের সঙ্গী (Clean Live)</title>
+  <title>রিম • ভার্চুয়াল বন্ধু ও আবেগের সঙ্গী</title>
   <style>
     :root {
       --bg: #05070e;
@@ -57,7 +57,7 @@
       z-index: 30;
       background: rgba(4, 6, 12, 0.94);
       backdrop-filter: blur(14px);
-      display: flex;
+      display: none;
       align-items: center;
       justify-content: center;
       padding: 18px;
@@ -372,9 +372,9 @@
       </div>
       <div class="field">
         <label for="geminiKeyInput">Gemini API Key</label>
-        <input type="text" id="geminiKeyInput" placeholder="API Key এখানে দিন" />
+        <input type="text" id="geminiKeyInput" placeholder="API Key" />
       </div>
-      <button type="submit" class="btn-login">প্রবেশ করুন</button>
+      <button type="submit" class="btn-login">সেভ করুন</button>
     </form>
   </div>
 
@@ -382,8 +382,8 @@
     <div class="top-bar">
       <div class="brand">রিম</div>
       <div class="pills">
-        <div class="pill live" id="userPill">ইউজার: অতিথি</div>
-        <div class="pill live" id="aiModePill">Gemini: প্রস্তুত</div>
+        <div class="pill live" id="userPill">Joy (8343088730)</div>
+        <div class="pill live" id="aiModePill">Gemini: যুক্ত</div>
         <div class="pill live" id="speakerStatus">লাউডস্পিকার: অন</div>
         <button class="switch-btn" id="switchUserBtn">সেটিংস / আইডি</button>
       </div>
@@ -458,8 +458,11 @@
       }
     } catch (_) {}
 
-    const DEFAULT_GEMINI_KEY = "";
-    const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
+    const DEFAULT_GEMINI_KEY = "AQ.Ab8RN6L6_dObXP24YA1kL6Qz7Wfb4TAABmdL9zAQn7jcp-D-DQ";
+    const GEMINI_MODELS = [
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+    ];
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const loginOverlay = document.getElementById("loginOverlay");
@@ -474,7 +477,7 @@
     const speakerStatus = document.getElementById("speakerStatus");
     const smsInput = document.getElementById("smsInput");
 
-    let currentUser = null;
+    let currentUser = { id: "u_8343088730", name: "Joy", phone: "8343088730" };
     let geminiApiKey = DEFAULT_GEMINI_KEY;
     let recognition = null;
     let micActive = false;
@@ -483,25 +486,24 @@
     let lastSubmittedText = "";
     let lastSubmittedAt = 0;
 
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
     function applyUserLogin(name, phone, apiKey) {
-      const cleanName = (name || "").trim();
-      const cleanPhone = (phone || "").trim().replace(/\D/g, "");
-      geminiApiKey = (apiKey || "").trim();
-      if (!cleanName || !cleanPhone) return;
+      const cleanName = (name || "Joy").trim();
+      const cleanPhone = (phone || "8343088730").trim().replace(/\D/g, "") || "8343088730";
+      geminiApiKey = (apiKey || DEFAULT_GEMINI_KEY).trim();
 
       const userId = `u_${cleanPhone}`;
       currentUser = { id: userId, name: cleanName, phone: cleanPhone };
       try {
         localStorage.setItem("rim_current_user", JSON.stringify(currentUser));
-        if (geminiApiKey) {
-          localStorage.setItem("rim_gemini_key", geminiApiKey);
-        } else {
-          localStorage.removeItem("rim_gemini_key");
-        }
+        localStorage.setItem("rim_gemini_key", geminiApiKey);
       } catch (_) {}
 
       userPill.textContent = `${cleanName} (${cleanPhone})`;
-      aiModePill.textContent = geminiApiKey ? "Gemini: যুক্ত" : "API Key দিন";
+      aiModePill.textContent = "Gemini: যুক্ত";
       loginOverlay.style.display = "none";
 
       if (db) {
@@ -528,11 +530,9 @@
     });
 
     document.getElementById("switchUserBtn").addEventListener("click", () => {
-      if (currentUser) {
-        document.getElementById("userNameInput").value = currentUser.name;
-        document.getElementById("userPhoneInput").value = currentUser.phone;
-      }
-      document.getElementById("geminiKeyInput").value = geminiApiKey || "";
+      document.getElementById("userNameInput").value = currentUser ? currentUser.name : "Joy";
+      document.getElementById("userPhoneInput").value = currentUser ? currentUser.phone : "8343088730";
+      document.getElementById("geminiKeyInput").value = geminiApiKey || DEFAULT_GEMINI_KEY;
       loginOverlay.style.display = "flex";
     });
 
@@ -581,8 +581,32 @@
       } catch (_) {}
     }
 
+    async function callGeminiEndpoint(endpoint, payload) {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-goog-api-key": geminiApiKey
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+          return await res.json();
+        }
+
+        if ((res.status === 503 || res.status === 429) && attempt === 0) {
+          await sleep(450);
+          continue;
+        }
+
+        throw new Error(`HTTP ${res.status}`);
+      }
+    }
+
     async function askGeminiCompanion(userText) {
-      const uName = currentUser ? currentUser.name : "বন্ধু";
+      const uName = currentUser ? currentUser.name : "Joy";
       const systemInstruction =
         `তুমি 'রিম' নামের একজন বাস্তবসম্মত, আন্তরিক ও সৎ ভার্চুয়াল বন্ধু। ব্যবহারকারীর নাম ${uName}। ` +
         `কখনোই ব্যবহারকারীর কথা তোতা পাখির মতো রিপিট করবে না, এবং শুধু খুশি করার জন্য বা কথায় কথায় 'হ্যাঁ' বলে পজিটিভ অভিনয় করবে না। ` +
@@ -597,33 +621,31 @@
         chatHistory = chatHistory.slice(-16);
       }
 
-      const res = await fetch(GEMINI_ENDPOINT, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-goog-api-key": geminiApiKey
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: chatHistory
-        })
-      });
+      const payload = {
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: chatHistory
+      };
 
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+      let lastErr = null;
+      for (const endpoint of GEMINI_MODELS) {
+        try {
+          const data = await callGeminiEndpoint(endpoint, payload);
+          const replyText =
+            data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+            `${uName}, এই মুহূর্তে কথাটা গুছিয়ে বলতে পারছি না—আরেকবার বলো।`;
+
+          chatHistory.push({
+            role: "model",
+            parts: [{ text: replyText }]
+          });
+
+          return replyText;
+        } catch (err) {
+          lastErr = err;
+        }
       }
 
-      const data = await res.json();
-      const replyText =
-        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-        `${uName}, এই মুহূর্তে কথাটা গুছিয়ে বলতে পারছি না—আরেকবার বলো।`;
-
-      chatHistory.push({
-        role: "model",
-        parts: [{ text: replyText }]
-      });
-
-      return replyText;
+      throw lastErr || new Error("Gemini failed");
     }
 
     async function handleInstantMessage(rawText, source) {
@@ -635,7 +657,7 @@
       lastSubmittedText = clean;
       lastSubmittedAt = now;
 
-      const uName = currentUser ? currentUser.name : "আপনি";
+      const uName = currentUser ? currentUser.name : "Joy";
       const lang = detectLang(clean);
       errMsg.textContent = "";
       youHeard.textContent = `${uName} (${source}): ${clean}`;
@@ -651,18 +673,12 @@
         }).catch(() => {});
       }
 
-      if (!geminiApiKey) {
-        errMsg.textContent = "সেটিংস থেকে আপনার Gemini API Key দিন।";
-        rimSpoken.textContent = `রিম: ${uName}, উত্তর দিতে হলে সেটিংসে API Key বসাতে হবে।`;
-        return;
-      }
-
       try {
         const aiReply = await askGeminiCompanion(clean);
         speakInstant(aiReply, detectLang(aiReply));
       } catch (err) {
-        errMsg.textContent = `Gemini সংযোগে সমস্যা (${err.message})। API Key বা নেটওয়ার্ক যাচাই করুন।`;
-        rimSpoken.textContent = `রিম: ${uName}, এই মুহূর্তে Gemini-এর সাথে যোগাযোগ করা যাচ্ছে না।`;
+        errMsg.textContent = `Gemini সংযোগে সমস্যা (${err.message})। সার্ভার বা API Key যাচাই করুন।`;
+        rimSpoken.textContent = `রিম: ${uName}, সার্ভার সাময়িক ব্যস্ত—একটু পরে আবার বলো।`;
       }
     }
 
@@ -690,7 +706,7 @@
           if (!transcript) continue;
 
           if (!res.isFinal) {
-            youHeard.textContent = `${currentUser ? currentUser.name : "আপনি"} (লাইভ): ${transcript}`;
+            youHeard.textContent = `${currentUser ? currentUser.name : "Joy"} (লাইভ): ${transcript}`;
           } else {
             handleInstantMessage(transcript, "ভয়েস");
           }
@@ -760,17 +776,17 @@
         window.speechSynthesis.getVoices();
       }
       try {
-        const savedUser = localStorage.getItem("rim_current_user");
-        const savedKey = localStorage.getItem("rim_gemini_key") || "";
-        document.getElementById("geminiKeyInput").value = savedKey;
-        if (savedUser) {
-          const u = JSON.parse(savedUser);
-          if (u && u.name && u.phone) {
-            applyUserLogin(u.name, u.phone, savedKey);
-            startMicrophoneInstant();
-          }
+        const savedUser = JSON.parse(localStorage.getItem("rim_current_user") || "null");
+        const savedKey = localStorage.getItem("rim_gemini_key") || DEFAULT_GEMINI_KEY;
+        if (savedUser && savedUser.name && savedUser.phone) {
+          applyUserLogin(savedUser.name, savedUser.phone, savedKey);
+        } else {
+          applyUserLogin("Joy", "8343088730", savedKey);
         }
-      } catch (_) {}
+      } catch (_) {
+        applyUserLogin("Joy", "8343088730", DEFAULT_GEMINI_KEY);
+      }
+      startMicrophoneInstant();
     });
   </script>
 </body>
