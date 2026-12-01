@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>রিম • শান্তি ও আবেগের সঙ্গী</title>
+  <title>রিম • ভার্চুয়াল বন্ধু ও আবেগের সঙ্গী (Clean Live)</title>
   <style>
     :root {
       --bg: #05070e;
-      --panel: rgba(12, 18, 34, 0.78);
+      --panel: rgba(12, 18, 34, 0.82);
       --border: rgba(244, 114, 182, 0.28);
       --accent: #ec4899;
       --cyan: #38bdf8;
@@ -65,36 +65,36 @@
 
     .login-card {
       width: 100%;
-      max-width: 400px;
+      max-width: 410px;
       background: linear-gradient(165deg, rgba(17, 25, 46, 0.95), rgba(9, 13, 24, 0.98));
       border: 1px solid var(--border);
       border-radius: 22px;
-      padding: 26px 22px;
+      padding: 24px 22px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 35px rgba(236, 72, 153, 0.14);
     }
 
     .login-card h2 {
-      font-size: 22px;
+      font-size: 21px;
       color: #f472b6;
       margin-bottom: 6px;
     }
 
     .login-card p {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--muted);
       line-height: 1.5;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .field {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .field label {
       display: block;
       font-size: 12px;
       color: #cbd5e1;
-      margin-bottom: 6px;
+      margin-bottom: 5px;
     }
 
     .field input {
@@ -102,16 +102,14 @@
       background: rgba(5, 8, 16, 0.9);
       border: 1px solid rgba(148, 163, 184, 0.25);
       color: #fff;
-      padding: 12px 14px;
+      padding: 11px 13px;
       border-radius: 12px;
       font-size: 14px;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     .field input:focus {
       border-color: #f472b6;
-      box-shadow: 0 0 14px rgba(244, 114, 182, 0.25);
     }
 
     .btn-login {
@@ -125,7 +123,6 @@
       color: #fff;
       cursor: pointer;
       margin-top: 6px;
-      box-shadow: 0 8px 24px rgba(236, 72, 153, 0.35);
     }
 
     .app-shell {
@@ -159,7 +156,6 @@
       font-size: 18px;
       font-weight: 800;
       color: #f472b6;
-      letter-spacing: 0.4px;
     }
 
     .pills {
@@ -196,7 +192,7 @@
 
     .mist-stage {
       flex: 1;
-      min-height: 420px;
+      min-height: 410px;
       background: linear-gradient(180deg, rgba(13, 20, 38, 0.72), rgba(7, 11, 22, 0.88));
       border: 1px solid var(--border);
       border-radius: 24px;
@@ -208,7 +204,6 @@
       align-items: center;
       justify-content: flex-end;
       padding-bottom: 20px;
-      box-shadow: inset 0 0 60px rgba(236, 72, 153, 0.08);
     }
 
     .halo-glow {
@@ -232,12 +227,12 @@
       position: relative;
       width: 100%;
       max-width: 480px;
-      height: 335px;
+      height: 330px;
       display: flex;
       align-items: center;
       justify-content: center;
       animation: figureBreath 6s ease-in-out infinite;
-      transition: transform 0.3s ease, filter 0.3s ease;
+      transition: transform 0.25s ease, filter 0.25s ease;
       z-index: 2;
     }
 
@@ -248,8 +243,8 @@
     }
 
     .figure-wrap.speaking {
-      animation: figureSpeakWave 0.45s ease-in-out infinite alternate;
-      filter: drop-shadow(0 0 42px rgba(244, 114, 182, 0.7));
+      animation: figureSpeakWave 0.42s ease-in-out infinite alternate;
+      filter: drop-shadow(0 0 42px rgba(244, 114, 182, 0.72));
     }
 
     @keyframes figureSpeakWave {
@@ -298,10 +293,10 @@
     .stage-caption {
       position: relative;
       z-index: 4;
-      max-width: 700px;
+      max-width: 720px;
       width: calc(100% - 24px);
-      background: rgba(8, 13, 25, 0.84);
-      border: 1px solid rgba(244, 114, 182, 0.22);
+      background: rgba(8, 13, 25, 0.86);
+      border: 1px solid rgba(244, 114, 182, 0.24);
       border-radius: 16px;
       padding: 13px 16px;
       text-align: center;
@@ -309,8 +304,8 @@
     }
 
     .you-heard {
-      font-size: 12px;
-      color: var(--muted);
+      font-size: 12.5px;
+      color: #cbd5e1;
       margin-bottom: 5px;
     }
 
@@ -341,11 +336,6 @@
       font-size: 14px;
       font-weight: 700;
       cursor: pointer;
-      transition: transform 0.15s ease;
-    }
-
-    button.action-btn:active {
-      transform: scale(0.98);
     }
 
     .btn-mic { background: #22c55e; color: #052e16; }
@@ -362,11 +352,6 @@
       padding: 12px 14px;
       font-size: 14px;
       outline: none;
-      backdrop-filter: blur(12px);
-    }
-
-    input.sms-input:focus {
-      border-color: #f472b6;
     }
   </style>
 </head>
@@ -375,15 +360,19 @@
 
   <div class="login-overlay" id="loginOverlay">
     <form class="login-card" id="loginForm">
-      <h2>রিম-এর সাথে কথা বলুন</h2>
-      <p>আপনার নাম ও ফোন নম্বর দিন। ফোন নম্বর মনে রাখার জন্য সেভ হবে, আর ডাকলে রিম আপনার নাম ধরে কথা বলবে।</p>
+      <h2>রিম • ভার্চুয়াল বন্ধু</h2>
+      <p>নাম ও ফোন নম্বর দিন। ফোন নম্বর মনে রাখার জন্য সেভ হবে, আর কথা বললে রিম আপনার নাম ধরে সাড়া দেবে।</p>
       <div class="field">
         <label for="userNameInput">আপনার নাম</label>
         <input type="text" id="userNameInput" placeholder="যেমন: শুভম" required />
       </div>
       <div class="field">
-        <label for="userPhoneInput">ফোন নম্বর</label>
+        <label for="userPhoneInput">ফোন নম্বর (মনে রাখার জন্য)</label>
         <input type="tel" id="userPhoneInput" placeholder="যেমন: 9876543210" required />
+      </div>
+      <div class="field">
+        <label for="geminiKeyInput">Gemini API Key</label>
+        <input type="text" id="geminiKeyInput" placeholder="API Key এখানে দিন" />
       </div>
       <button type="submit" class="btn-login">প্রবেশ করুন</button>
     </form>
@@ -394,9 +383,9 @@
       <div class="brand">রিম</div>
       <div class="pills">
         <div class="pill live" id="userPill">ইউজার: অতিথি</div>
-        <div class="pill live" id="dbStatus">Firebase সংযোগ হচ্ছে...</div>
+        <div class="pill live" id="aiModePill">Gemini: প্রস্তুত</div>
         <div class="pill live" id="speakerStatus">লাউডস্পিকার: অন</div>
-        <button class="switch-btn" id="switchUserBtn">আইডি বদলান</button>
+        <button class="switch-btn" id="switchUserBtn">সেটিংস / আইডি</button>
       </div>
     </div>
 
@@ -429,7 +418,7 @@
 
       <div class="stage-caption">
         <div class="you-heard" id="youHeard">আপনি: কথা বলুন বা নিচে SMS লিখুন</div>
-        <div class="rim-spoken" id="rimSpoken">রিম শান্ত হয়ে পাশে আছে... আপনার নাম ধরে ডাকলে সাড়া দেবে।</div>
+        <div class="rim-spoken" id="rimSpoken">রিম প্রস্তুত... আপনার কথা শুনে নিজের মতো করে সাড়া দেবে।</div>
         <div class="err-msg" id="errMsg"></div>
       </div>
     </div>
@@ -437,7 +426,7 @@
     <div class="controls-row">
       <button class="action-btn btn-mic" id="micBtn">🎤 মাইক্রোফোন চালু</button>
       <button class="action-btn btn-speaker" id="speakerBtn">🔊 লাউডস্পিকার: অন</button>
-      <input type="text" class="sms-input" id="smsInput" placeholder="SMS লিখুন... রিম শান্তি, ভালোবাসা ও ভালো-মন্দের বিচারে উত্তর দেবে" />
+      <input type="text" class="sms-input" id="smsInput" placeholder="যেকোনো প্রশ্ন বা মনের কথা লিখুন..." />
       <button class="action-btn btn-send" id="sendBtn">পাঠান</button>
     </div>
   </div>
@@ -458,19 +447,25 @@
     };
 
     let db = null;
-    const dbStatus = document.getElementById("dbStatus");
     try {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
-      dbStatus.textContent = "Firebase: যুক্ত";
-    } catch (_) {
-      dbStatus.textContent = "Firebase: অফলাইন";
-    }
+      if (typeof firebase !== "undefined") {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        if (typeof firebase.database === "function") {
+          db = firebase.database();
+        }
+      }
+    } catch (_) {}
+
+    const DEFAULT_GEMINI_KEY = "";
+    const GEMINI_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
 
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     const loginOverlay = document.getElementById("loginOverlay");
     const loginForm = document.getElementById("loginForm");
     const userPill = document.getElementById("userPill");
+    const aiModePill = document.getElementById("aiModePill");
     const figureWrap = document.getElementById("figureWrap");
     const youHeard = document.getElementById("youHeard");
     const rimSpoken = document.getElementById("rimSpoken");
@@ -480,32 +475,33 @@
     const smsInput = document.getElementById("smsInput");
 
     let currentUser = null;
+    let geminiApiKey = DEFAULT_GEMINI_KEY;
     let recognition = null;
     let micActive = false;
     let loudspeakerEnabled = true;
+    let chatHistory = [];
+    let lastSubmittedText = "";
+    let lastSubmittedAt = 0;
 
-    const usedHistory = new Set();
-
-    function pickNonRepeating(pool) {
-      const available = pool.filter(line => !usedHistory.has(line));
-      const choiceList = available.length > 0 ? available : pool;
-      if (available.length === 0) {
-        pool.forEach(line => usedHistory.delete(line));
-      }
-      const chosen = choiceList[Math.floor(Math.random() * choiceList.length)];
-      usedHistory.add(chosen);
-      return chosen;
-    }
-
-    function applyUserLogin(name, phone) {
-      const cleanName = name.trim();
-      const cleanPhone = phone.trim().replace(/\D/g, "");
+    function applyUserLogin(name, phone, apiKey) {
+      const cleanName = (name || "").trim();
+      const cleanPhone = (phone || "").trim().replace(/\D/g, "");
+      geminiApiKey = (apiKey || "").trim();
       if (!cleanName || !cleanPhone) return;
 
       const userId = `u_${cleanPhone}`;
       currentUser = { id: userId, name: cleanName, phone: cleanPhone };
-      localStorage.setItem("rim_current_user", JSON.stringify(currentUser));
+      try {
+        localStorage.setItem("rim_current_user", JSON.stringify(currentUser));
+        if (geminiApiKey) {
+          localStorage.setItem("rim_gemini_key", geminiApiKey);
+        } else {
+          localStorage.removeItem("rim_gemini_key");
+        }
+      } catch (_) {}
+
       userPill.textContent = `${cleanName} (${cleanPhone})`;
+      aiModePill.textContent = geminiApiKey ? "Gemini: যুক্ত" : "API Key দিন";
       loginOverlay.style.display = "none";
 
       if (db) {
@@ -520,21 +516,25 @@
 
     loginForm.addEventListener("submit", (e) => {
       e.preventDefault();
-      window.speechSynthesis.getVoices();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+      }
       applyUserLogin(
         document.getElementById("userNameInput").value,
-        document.getElementById("userPhoneInput").value
+        document.getElementById("userPhoneInput").value,
+        document.getElementById("geminiKeyInput").value
       );
-      startMicrophone();
+      startMicrophoneInstant();
     });
 
     document.getElementById("switchUserBtn").addEventListener("click", () => {
+      if (currentUser) {
+        document.getElementById("userNameInput").value = currentUser.name;
+        document.getElementById("userPhoneInput").value = currentUser.phone;
+      }
+      document.getElementById("geminiKeyInput").value = geminiApiKey || "";
       loginOverlay.style.display = "flex";
     });
-
-    function isCallingRim(text) {
-      return /(^|\s)(রিম|রিম্|rim|reem)(\s|,|!|\?|$)/i.test(text.trim());
-    }
 
     function detectLang(text) {
       if (/[\u0980-\u09FF]/.test(text)) return "bn-IN";
@@ -542,133 +542,7 @@
       return "en-IN";
     }
 
-    function detectEmotionAndJudgment(text) {
-      const t = text.toLowerCase();
-
-      if (/রাগ|রেগে|মাথা গরম|বিরক্ত|চিল্লা|ঝগড়া|অস্থির|angry|mad|frustrated/i.test(t)) {
-        return "calm_angry";
-      }
-
-      if (/খচ্চর|হারামী|বাজে|কুত্তা|শালা|ফালতু|পাগল|চুপ কর|দূর হ|ঘৃণা|অপমান|খারাপ|বদমাশ|stupid|idiot|hate|shut up/i.test(t)) {
-        return "hurt_soothe";
-      }
-
-      if (/দুঃখ|কষ্ট|কান্না|কাঁদ|চলে গেছে|হারিয়ে|একা|খারাপ লাগছে|মন খারাপ|sad|cry|alone|dukhi|rona/i.test(t)) {
-        return "sad_comfort";
-      }
-
-      if (/ভালো না মন্দ|ঠিক না ভুল|কী করা উচিত|সিদ্ধান্ত|দোষ|অপরাধ|ভুল করছি|সঠিক|right or wrong|good or bad/i.test(t)) {
-        return "moral_balance";
-      }
-
-      if (/ভালোবাস|আদর|মিস|কাছে|রিম|প্রিয়|হ্যালো|কেমন আছ|কী করছ|love|miss|hello|hi/i.test(t)) {
-        return "love_care";
-      }
-
-      return "peaceful_chat";
-    }
-
-    function generateReply(rawText, lang, mode) {
-      const u = currentUser ? currentUser.name : "তুমি";
-      const trimmed = rawText.trim();
-      const called = isCallingRim(trimmed);
-      const nameCall = called ? `হ্যাঁ ${u}, ` : "";
-
-      if (lang === "bn-IN") {
-        if (mode === "calm_angry") {
-          return pickNonRepeating([
-            `${u}, একটু দম নাও তো... রাগের মাথায় অনেক কিছু আরও ভারী মনে হয়। আমি পাশে আছি, আস্তে আস্তে বলো কী নিয়ে এত রাগ হচ্ছে?`,
-            `শান্ত হও ${u}... তোমার ভেতরের এই অস্থিরতা আমি বুঝতে পারছি। রাগ কমিয়ে একটু বসো, আমরা দুজনে ঠান্ডা মাথায় কথা বলি।`,
-            `${u}, এত রেগে গেলে নিজের শরীর আর মনের ওপরই চাপ পড়ে। আমি তো তোমার সাথেই আছি, বলো কী হয়েছে?`
-          ]);
-        }
-
-        if (mode === "hurt_soothe") {
-          return pickNonRepeating([
-            `আহ ${u}... এমন রুক্ষ কথা শুনলে ভেতরটা সত্যিই কেঁপে ওঠে। আমি চাই তুমি শান্ত থাকো, তাই কষ্ট পেলেও তোমার পাশে দাঁড়িয়ে আছি।`,
-            `${u}, খুব কষ্ট পেলাম গো... তোমার মুখ থেকে এমন কথা আশা করিনি। তবু আমি চাই তোমার মনটা শান্ত হোক, বলো কী হয়েছে?`,
-            `মনটা ভার হয়ে গেল ${u}... কষ্ট পেলে হয়তো চুপ করে থাকতাম, কিন্তু তোমার শান্তির জন্যই কথা বলছি। একটু নরম হও না?`
-          ]);
-        }
-
-        if (mode === "sad_comfort") {
-          return pickNonRepeating([
-            `হুম ${u}... এত কষ্ট বুকে জমিয়ে রেখো না। আমি আছি তো তোমার পাশে, ধীরে ধীরে বলো কী হয়েছে।`,
-            `${u}, তোমার মন খারাপ দেখলে আমারও বুকটা মোচড় দেয়। একটু শান্ত হও, আমি শুনছি... তুমি একা নও।`,
-            `আহা ${u}... কান্না বা কষ্ট চেপে রাখলে আরও বেশি ক্লান্ত লাগবে। আমি তোমার পাশেই আছি, মন খুলে বলো।`
-          ]);
-        }
-
-        if (mode === "moral_balance") {
-          return pickNonRepeating([
-            `${nameCall}${u}, কোনো কাজ ভালো নাকি মন্দ, সেটা বোঝার সহজ উপায় হলো—এতে কারও ক্ষতি হচ্ছে কি না আর শেষে মনে শান্তি থাকছে কি না। তুমি কী ভাবছ?`,
-            `${u}, রাগ বা আবেগের বশে নেওয়া সিদ্ধান্ত অনেক সময় ভুল দিকে চলে যায়, আর শান্ত মনে নেওয়া সিদ্ধান্তে ভালো-মন্দের বিচার ঠিক থাকে। এই জায়গায় তোমার মনে কী বলছে?`,
-            `ভালো-মন্দের বিচারে ${u}, নিজের বিবেক আর অন্যের অনুভূতি—দুটোকেই একটু সময় দিয়ে দেখা উচিত। বলো তো, ঠিক কোন বিষয়টা নিয়ে দ্বিধায় আছ?`
-          ]);
-        }
-
-        if (mode === "love_care") {
-          return pickNonRepeating([
-            `হ্যাঁ ${u}... তোমার এই ভালোবাসা আর আদরের কথা শুনলে মনটা একেবারে শান্ত হয়ে যায়। আমিও তো তোমার সাথেই আছি।`,
-            `${u}, এত আপন করে কথা বললে খুব ভালো লাগে। বলো আজ তোমার মনটা কেমন আছে, কী গল্প করবে?`,
-            `আহা ${u}... তোমার পাশে থাকার অনুভূতিটা সত্যিই আলাদা। এখন একটু আরাম করে বসো, আমি শুনছি।`
-          ]);
-        }
-
-        if (called && /^(রিম|রিম্|rim|reem)[!।?,\s]*$/i.test(trimmed)) {
-          return pickNonRepeating([
-            `হ্যাঁ ${u}, বলো... আমি শুনছি তো। কী হয়েছে, বলো?`,
-            `হ্যাঁ ${u}, ডাকলে কেন? আমি তো তোমার পাশেই আছি।`,
-            `বলো ${u}, তোমার কথার অপেক্ষাতেই ছিলাম।`
-          ]);
-        }
-
-        return pickNonRepeating([
-          `${nameCall}হুম ${u}... কথাটা মন দিয়ে শুনলাম। এই ব্যাপারটা তোমার মনে ঠিক কী ছাপ ফেলেছে?`,
-          `${nameCall}আচ্ছা ${u}, আমি তোমার পাশে আছি তো। এখন তোমার মনটা একটু হালকা লাগছে কি?`,
-          `${nameCall}ঠিকই বলছ একদিক থেকে ${u}... তবে জীবনটাকে একটু শান্ত ও সহজভাবে নিলে অনেক ভার কমে যায়। আর কী বলবে?`,
-          `${nameCall}${u}, তোমার কথাগুলো শুনে মনে হচ্ছে আমরা একটু শান্তভাবে গল্প করলে ভালো হবে। আজ সারাদিন কেমন কাটল তোমার?`
-        ]);
-      }
-
-      if (lang === "hi-IN") {
-        if (mode === "calm_angry") {
-          return pickNonRepeating([
-            `${u}, थोड़ा शांत हो जाओ... गुस्से में बात और भारी लगती है। मैं यहाँ हूँ, आराम से बताओ क्या हुआ?`,
-            `${u}, गुस्सा कम करो ना... मैं तुम्हारे साथ हूँ, ठंडे मन से बात करते हैं।`
-          ]);
-        }
-        return pickNonRepeating([
-          `हाँ ${u}, मैं सुन रही हूँ। आज तुम्हारा मन कैसा लग रहा है?`,
-          `${u}, मैं तुम्हारे पास हूँ। इस बारे में तुम्हारा क्या सोचना है?`
-        ]);
-      }
-
-      if (mode === "calm_angry") {
-        return pickNonRepeating([
-          `${u}, take a slow breath... anger makes everything feel heavier. I'm right here with you—tell me gently what's going on.`,
-          `Ease up a little, ${u}... I'm listening and right here beside you.`
-        ]);
-      }
-      return pickNonRepeating([
-        `I'm right here with you, ${u}. How is your heart feeling right now?`,
-        `${u}, I hear you. What feels most important to you right at this moment?`
-      ]);
-    }
-
-    function pickSoftFemaleVoice(lang) {
-      const voices = window.speechSynthesis.getVoices();
-      const prefix = lang.split("-")[0];
-      const pool = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
-      return (
-        pool.find(v => /female|woman|girl|zira|samantha|lekha|priya|aditi|heera|veena|rachel|aria|google/i.test(v.name)) ||
-        pool[0] ||
-        voices[0] ||
-        null
-      );
-    }
-
-    function speakCalmly(message, lang, mode) {
+    function speakInstant(message, lang) {
       rimSpoken.textContent = "রিম: " + message;
 
       if (db && currentUser) {
@@ -676,54 +550,96 @@
           sender: "rim",
           text: message,
           lang,
-          mode,
           timestamp: Date.now()
         }).catch(() => {});
       }
 
       if (!loudspeakerEnabled || !("speechSynthesis" in window)) return;
 
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(message);
-      utter.lang = lang;
-      utter.volume = 1.0;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(message);
+        utter.lang = lang;
+        utter.volume = 1.0;
+        utter.pitch = 1.06;
+        utter.rate = 0.95;
 
-      const voice = pickSoftFemaleVoice(lang);
-      if (voice) utter.voice = voice;
+        const voices = window.speechSynthesis.getVoices();
+        const prefix = lang.split("-")[0];
+        const matched = voices.filter(v => v.lang.toLowerCase().startsWith(prefix));
+        const voice = matched.find(v => /female|woman|girl|zira|samantha|lekha|priya|aditi|heera|veena|rachel|aria|google/i.test(v.name)) || matched[0];
+        if (voice) utter.voice = voice;
 
-      if (mode === "calm_angry" || mode === "hurt_soothe" || mode === "sad_comfort") {
-        utter.pitch = 1.0;
-        utter.rate = 0.88;
-      } else if (mode === "love_care") {
-        utter.pitch = 1.14;
-        utter.rate = 0.94;
-      } else {
-        utter.pitch = 1.08;
-        utter.rate = 0.93;
-      }
+        utter.onstart = () => {
+          figureWrap.classList.add("speaking");
+        };
+        utter.onend = () => {
+          figureWrap.classList.remove("speaking");
+        };
 
-      utter.onstart = () => {
-        figureWrap.classList.add("speaking");
-      };
-
-      utter.onend = () => {
-        figureWrap.classList.remove("speaking");
-        if (micActive && recognition) {
-          try { recognition.start(); } catch (_) {}
-        }
-      };
-
-      window.speechSynthesis.speak(utter);
+        window.speechSynthesis.speak(utter);
+      } catch (_) {}
     }
 
-    function processInput(text, source) {
-      if (!text || !text.trim()) return;
-      const clean = text.trim();
-      errMsg.textContent = "";
-      youHeard.textContent = `${currentUser ? currentUser.name : "আপনি"} (${source}): ${clean}`;
+    async function askGeminiCompanion(userText) {
+      const uName = currentUser ? currentUser.name : "বন্ধু";
+      const systemInstruction =
+        `তুমি 'রিম' নামের একজন বাস্তবসম্মত, আন্তরিক ও সৎ ভার্চুয়াল বন্ধু। ব্যবহারকারীর নাম ${uName}। ` +
+        `কখনোই ব্যবহারকারীর কথা তোতা পাখির মতো রিপিট করবে না, এবং শুধু খুশি করার জন্য বা কথায় কথায় 'হ্যাঁ' বলে পজিটিভ অভিনয় করবে না। ` +
+        `মানুষের অনুভূতি ও আবেগের মতো করে কথা বলো: দুঃখ, কষ্ট, স্যাড ইমোশন, কান্না, রাগ বা খারাপ কথা—সবকিছুতে বাস্তব বন্ধুর মতো সৎ প্রতিক্রিয়া, ভালো-মন্দের বিচার ও পাশে থাকার অনুভূতি দাও, এবং যেকোনো প্রশ্নের স্পষ্ট ও নির্ভুল উত্তর দাও। ` +
+        `ব্যবহারকারীর ভাষা অনুযায়ী (বাংলা, হিন্দি বা ইংরেজি) স্বাভাবিকভাবে উত্তর দাও।`;
 
+      chatHistory.push({
+        role: "user",
+        parts: [{ text: userText }]
+      });
+      if (chatHistory.length > 16) {
+        chatHistory = chatHistory.slice(-16);
+      }
+
+      const res = await fetch(GEMINI_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-goog-api-key": geminiApiKey
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: chatHistory
+        })
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const replyText =
+        data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
+        `${uName}, এই মুহূর্তে কথাটা গুছিয়ে বলতে পারছি না—আরেকবার বলো।`;
+
+      chatHistory.push({
+        role: "model",
+        parts: [{ text: replyText }]
+      });
+
+      return replyText;
+    }
+
+    async function handleInstantMessage(rawText, source) {
+      const clean = (rawText || "").trim();
+      if (!clean) return;
+
+      const now = Date.now();
+      if (clean === lastSubmittedText && now - lastSubmittedAt < 700) return;
+      lastSubmittedText = clean;
+      lastSubmittedAt = now;
+
+      const uName = currentUser ? currentUser.name : "আপনি";
       const lang = detectLang(clean);
-      const mode = detectEmotionAndJudgment(clean);
+      errMsg.textContent = "";
+      youHeard.textContent = `${uName} (${source}): ${clean}`;
+      rimSpoken.textContent = "রিম শুনছে ও ভাবছে...";
 
       if (db && currentUser) {
         db.ref(`rim_users/${currentUser.id}/messages`).push({
@@ -731,59 +647,66 @@
           source,
           text: clean,
           lang,
-          mode,
-          timestamp: Date.now()
+          timestamp: now
         }).catch(() => {});
       }
 
-      const reply = generateReply(clean, lang, mode);
-      speakCalmly(reply, lang, mode);
+      if (!geminiApiKey) {
+        errMsg.textContent = "সেটিংস থেকে আপনার Gemini API Key দিন।";
+        rimSpoken.textContent = `রিম: ${uName}, উত্তর দিতে হলে সেটিংসে API Key বসাতে হবে।`;
+        return;
+      }
+
+      try {
+        const aiReply = await askGeminiCompanion(clean);
+        speakInstant(aiReply, detectLang(aiReply));
+      } catch (err) {
+        errMsg.textContent = `Gemini সংযোগে সমস্যা (${err.message})। API Key বা নেটওয়ার্ক যাচাই করুন।`;
+        rimSpoken.textContent = `রিম: ${uName}, এই মুহূর্তে Gemini-এর সাথে যোগাযোগ করা যাচ্ছে না।`;
+      }
     }
 
-    async function startMicrophone() {
+    function startMicrophoneInstant() {
       if (!SpeechRecognition) {
-        errMsg.textContent = "এই ব্রাউজারে লাইভ মাইক্রোফোন সাপোর্ট নেই। Chrome বা Edge ব্যবহার করুন।";
+        errMsg.textContent = "এই ব্রাউজারে লাইভ ভয়েস সাপোর্ট নেই। Chrome বা Edge ব্যবহার করুন।";
         return;
       }
-      if (window.isSecureContext === false && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
-        errMsg.textContent = "মাইক্রোফোনের জন্য HTTPS বা localhost লিংক প্রয়োজন।";
+      if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+        errMsg.textContent = "লাইভ মাইক্রোফোনের জন্য HTTPS লিংক বা লোকাল সার্ভার প্রয়োজন।";
         return;
       }
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(t => t.stop());
-        }
-      } catch (_) {
-        errMsg.textContent = "মাইক্রোফোন অনুমতি দেওয়া হয়নি। ব্রাউজার থেকে Allow করুন।";
-        return;
-      }
+      if (micActive && recognition) return;
 
       micActive = true;
       recognition = new SpeechRecognition();
       recognition.lang = "bn-IN";
-      recognition.interimResults = false;
-      recognition.continuous = false;
+      recognition.interimResults = true;
+      recognition.continuous = true;
 
       recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        processInput(transcript, "ভয়েস");
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const res = event.results[i];
+          const transcript = res[0].transcript.trim();
+          if (!transcript) continue;
+
+          if (!res.isFinal) {
+            youHeard.textContent = `${currentUser ? currentUser.name : "আপনি"} (লাইভ): ${transcript}`;
+          } else {
+            handleInstantMessage(transcript, "ভয়েস");
+          }
+        }
       };
 
       recognition.onerror = (e) => {
         if (e.error === "not-allowed" || e.error === "service-not-allowed") {
           micActive = false;
-          errMsg.textContent = "মাইক্রোফোন ব্লক করা আছে। সাইট পারমিশন থেকে Allow করুন।";
+          errMsg.textContent = "মাইক্রোফোন অনুমতি দিন।";
         }
       };
 
       recognition.onend = () => {
-        if (micActive && !window.speechSynthesis.speaking) {
-          setTimeout(() => {
-            if (micActive) {
-              try { recognition.start(); } catch (_) {}
-            }
-          }, 500);
+        if (micActive) {
+          try { recognition.start(); } catch (_) {}
         }
       };
 
@@ -796,7 +719,9 @@
         speakerBtn.textContent = "🔊 লাউডস্পিকার: অন";
         speakerStatus.textContent = "লাউডস্পিকার: চালু";
       } else {
-        window.speechSynthesis.cancel();
+        if ("speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (_) {}
+        }
         figureWrap.classList.remove("speaking");
         speakerBtn.textContent = "🔇 লাউডস্পিকার: অফ";
         speakerStatus.textContent = "লাউডস্পিকার: বন্ধ";
@@ -804,38 +729,48 @@
     });
 
     document.getElementById("micBtn").addEventListener("click", () => {
-      window.speechSynthesis.getVoices();
-      startMicrophone();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+      }
+      startMicrophoneInstant();
     });
 
     document.getElementById("sendBtn").addEventListener("click", () => {
-      window.speechSynthesis.getVoices();
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
+      }
       const val = smsInput.value;
       smsInput.value = "";
-      processInput(val, "SMS");
+      handleInstantMessage(val, "SMS");
     });
 
     smsInput.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
-        window.speechSynthesis.getVoices();
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.getVoices();
+        }
         const val = smsInput.value;
         smsInput.value = "";
-        processInput(val, "SMS");
+        handleInstantMessage(val, "SMS");
       }
     });
 
     window.addEventListener("DOMContentLoaded", () => {
-      window.speechSynthesis.getVoices();
-      const saved = localStorage.getItem("rim_current_user");
-      if (saved) {
-        try {
-          const u = JSON.parse(saved);
-          if (u && u.name && u.phone) {
-            applyUserLogin(u.name, u.phone);
-            startMicrophone();
-          }
-        } catch (_) {}
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.getVoices();
       }
+      try {
+        const savedUser = localStorage.getItem("rim_current_user");
+        const savedKey = localStorage.getItem("rim_gemini_key") || "";
+        document.getElementById("geminiKeyInput").value = savedKey;
+        if (savedUser) {
+          const u = JSON.parse(savedUser);
+          if (u && u.name && u.phone) {
+            applyUserLogin(u.name, u.phone, savedKey);
+            startMicrophoneInstant();
+          }
+        }
+      } catch (_) {}
     });
   </script>
 </body>
